@@ -78,12 +78,24 @@ jobs:
           Set-Content -Path $path -Value $updated -NoNewline
 
       - name: Install NSIS 3
-        run: choco install nsis --no-progress -y
+        shell: pwsh
+        run: |
+          choco install nsis --no-progress -y
+          $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, "$env:ChocolateyInstall\lib\nsis")
+          $makensis = $null
+          foreach ($root in $roots) {
+            if ($root -and (Test-Path -LiteralPath $root)) {
+              $found = Get-ChildItem -LiteralPath $root -Filter makensis.exe -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 1 -ExpandProperty FullName
+              if ($found) { $makensis = $found; break }
+            }
+          }
+          if (-not $makensis) { throw 'makensis.exe was not found after installing NSIS 3' }
+          "NSIS_MAKENSIS=$makensis" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "NSIS_MAKENSIS=$makensis"
 
       - name: Build and package
         working-directory: LyricsOverlay
-        env:
-          NSIS_MAKENSIS: 'C:\Program Files\NSIS\makensis.exe'
         run: |
           npm ci
           npm run dist
