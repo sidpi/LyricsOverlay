@@ -15,10 +15,11 @@ dist/
 # Local portable NSIS installation (kept on this machine, never published)
 LyricOverlay/tools/nsis/
 
-# Local-only captures and cloud session files (never uploaded)
+# Local-only captures, cloud session files and agent config (never uploaded)
 .render/
 .cloud/
 .cloud-attachments/
+.claude/
 
 # Editor and tool caches
 .vs/
