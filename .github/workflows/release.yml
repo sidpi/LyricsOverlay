@@ -1,0 +1,114 @@
+name: Auto Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to increment
+        required: false
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all tags
+        run: git fetch --tags --force
+
+      - name: Compute the next version
+        id: version
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          latest=$(git tag --list "v[0-9]*.[0-9]*.[0-9]*" --sort=-v:refname | head -n 1)
+          if [ -z "$latest" ]; then
+            base="1.0.0"
+          else
+            base="${latest#v}"
+          fi
+          IFS='.' read -r major minor patch <<< "$base"
+          bump="${{ inputs.bump || 'patch' }}"
+          case "$bump" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            *) patch=$((patch + 1)) ;;
+          esac
+          version="$major.$minor.$patch"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "Next version: v$version (previous: ${latest:-none}, bump: $bump)"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: LyricsOverlay/package-lock.json
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Stamp version into the app manifest
+        shell: pwsh
+        run: |
+          $path = 'LyricOverlay/LyricOverlay.csproj'
+          $content = Get-Content $path -Raw
+          $updated = $content -replace '<Version>[^<]*</Version>', '<Version>${{ steps.version.outputs.version }}</Version>'
+          Set-Content -Path $path -Value $updated -NoNewline
+
+      - name: Install NSIS 3
+        run: choco install nsis --no-progress -y
+
+      - name: Build and package
+        working-directory: LyricsOverlay
+        env:
+          NSIS_MAKENSIS: 'C:\Program Files\NSIS\makensis.exe'
+        run: |
+          npm ci
+          npm run dist
+
+      - name: Create portable bundle
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          Compress-Archive -Path 'dist/app/*' -DestinationPath "dist/LyricsOverlay-Portable-$version.zip" -Force
+
+      - name: Create and push the tag
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "${{ steps.version.outputs.tag }}" "${{ github.sha }}"
+          git push origin "${{ steps.version.outputs.tag }}"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --title "${{ steps.version.outputs.tag }}" \
+            --generate-notes \
+            "dist/LyricsOverlay-Setup-${{ steps.version.outputs.version }}.exe" \
+            "dist/LyricsOverlay-Portable-${{ steps.version.outputs.version }}.zip"
