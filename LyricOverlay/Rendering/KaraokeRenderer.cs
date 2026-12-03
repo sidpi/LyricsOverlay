@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SkiaSharp;
 using LyricOverlay.Lyrics;
 
@@ -54,7 +55,7 @@ internal static class KaraokeRenderer
         var metrics = font.Metrics;
         // Pinned to top: 2.5% down, left: 3.5% in, measured against the live viewport.
         var baseline = height * 0.025f + (metrics.Descent - metrics.Ascent);
-        canvas.DrawText(text, width * 0.035f, baseline, SKTextAlign.Left, font, paint);
+        TextShaping.Draw(canvas, text, width * 0.035f, baseline, SKTextAlign.Left, font, paint);
     }
 
     /// <summary>Draws the active line with a per-word karaoke fill.</summary>
@@ -72,6 +73,8 @@ internal static class KaraokeRenderer
         var lineAlpha = ease * alpha * (playing ? 1f : 0.62f);
 
         var baseSize = LineBaseSize * (float)style.TextScale;
+        var rtl = words.Any(w => TextShaping.IsRtl(w.Text));
+        var complex = words.Any(w => TextShaping.IsComplex(w.Text));
 
         // Measured once per line, not twice per frame: widths, fitted size and metrics are cached
         // against the line text, typeface, text scale and available width.
@@ -87,9 +90,9 @@ internal static class KaraokeRenderer
         var font = RenderCache.Font(typeface, size);
         var glowFont = RenderCache.Font(typeface, size, subpixelEdging: false, subpixel: false);
 
-        // Padding covers side bearings and descenders so no letter gets clipped.
-        var pad = Math.Max(3f, size * 0.16f);
-        var blur = Math.Max(4f, size * 0.20f);
+        // Complex scripts need extra room for matras and combining marks above the base line.
+        var pad = Math.Max(3f, size * (complex ? 0.28f : 0.16f));
+        var blur = Math.Max(4f, size * (complex ? 0.28f : 0.20f));
 
         // Slightly wider and darker than the old halo, so pastel artwork still reads over a
         // bright page without a second blurred pass over the whole line.
@@ -103,22 +106,25 @@ internal static class KaraokeRenderer
         glowPaint.MaskFilter = style.Glow ? RenderCache.Blur(blur) : null;
 
         var baseline = centerY + translateY - (metrics.Ascent + metrics.Descent) / 2f;
-        var x = width / 2f - lineWidth / 2f;
+        var x = rtl ? width / 2f + lineWidth / 2f : width / 2f - lineWidth / 2f;
         var activeIndex = ActiveWordIndex(words, positionMs);
 
-        for (var i = 0; i < words.Count; i++)
+        for (var n = 0; n < words.Count; n++)
         {
+            var i = rtl ? words.Count - 1 - n : n;
             var word = words[i];
             var fill = (float)word.FillAt(positionMs);
             var isSung = fill >= 1f;
             var isActive = i == activeIndex;
 
             var wordWidth = widths[i];
+            var left = rtl ? x - wordWidth : x;
+            var align = rtl ? SKTextAlign.Right : SKTextAlign.Left;
             var pop = isActive && fill > 0f && fill < 1f
                 ? 1f + 0.035f * (float)Math.Sin(fill * Math.PI)
                 : 1f;
 
-            var centerX = x + wordWidth / 2f;
+            var centerX = left + wordWidth / 2f;
             var centerYWord = baseline - size * 0.35f;
 
             canvas.Save();
@@ -131,7 +137,7 @@ internal static class KaraokeRenderer
 
             // Soft shadow keeps text readable over bright video. Drawn on the same baseline:
             // any vertical offset shows up as a doubled, misaligned halo.
-            canvas.DrawText(word.Text, x, baseline, SKTextAlign.Left, font, shadowPaint);
+            TextShaping.Draw(canvas, word.Text, x, baseline, align, font, shadowPaint);
 
             var baseAlpha = isSung
                 ? 0.70f
@@ -139,17 +145,19 @@ internal static class KaraokeRenderer
                     ? 0.55f
                     : 0.32f + 0.26f * Aheadness(words, i, positionMs);
             basePaint.Color = WithAlpha(style.Text, lineAlpha * baseAlpha);
-            canvas.DrawText(word.Text, x, baseline, SKTextAlign.Left, font, basePaint);
+            TextShaping.Draw(canvas, word.Text, x, baseline, align, font, basePaint);
 
             if (fill > 0f)
             {
                 // The glow needs room for the blur to spread; clipping it to the advance box
                 // sheared the halo off at the edges. Pad generously and snap to whole pixels.
                 var glowPad = blur * 2f + 2f;
+                var glowLeft = rtl ? x - wordWidth * fill - glowPad : x - glowPad;
+                var glowRight = rtl ? x + glowPad : x + wordWidth * fill + (fill >= 1f ? glowPad : glowPad * 0.5f);
                 var glowClip = new SKRect(
-                    MathF.Floor(x - glowPad),
+                    MathF.Floor(glowLeft),
                     MathF.Floor(baseline + metrics.Ascent - glowPad),
-                    MathF.Ceiling(x + wordWidth * fill + (fill >= 1f ? glowPad : glowPad * 0.5f)),
+                    MathF.Ceiling(glowRight),
                     MathF.Ceiling(baseline + metrics.Descent + glowPad));
 
                 if (style.Glow)
@@ -160,29 +168,31 @@ internal static class KaraokeRenderer
                         glowPaint.Color = WithAlpha(style.GlowTint, lineAlpha * intensity);
                         canvas.Save();
                         canvas.ClipRect(glowClip);
-                        canvas.DrawText(word.Text, x, baseline, SKTextAlign.Left, glowFont, glowPaint);
+                        TextShaping.Draw(canvas, word.Text, x, baseline, align, glowFont, glowPaint);
                         canvas.Restore();
                     }
                 }
 
+                var fillLeft = rtl ? x - wordWidth * fill - pad : x - pad;
+                var fillRight = rtl ? x + pad : x + wordWidth * fill + pad * (fill >= 1f ? 1f : 0.5f);
                 var fillClip = new SKRect(
-                    MathF.Floor(x - pad),
+                    MathF.Floor(fillLeft),
                     MathF.Floor(baseline + metrics.Ascent - pad),
-                    MathF.Ceiling(x + wordWidth * fill + pad * (fill >= 1f ? 1f : 0.5f)),
+                    MathF.Ceiling(fillRight),
                     MathF.Ceiling(baseline + metrics.Descent + pad));
 
                 highlightPaint.Color = WithAlpha(style.Highlight, lineAlpha * 0.96f);
 
                 // The leading edge of a half-sung word fades in over a few pixels instead of
                 // ending on a hard clip line, so the fill sweeps rather than steps.
-                var edge = x + wordWidth * fill;
+                var edge = rtl ? x - wordWidth * fill : x + wordWidth * fill;
                 var feather = MathF.Min(8f, size * 0.16f);
-                if (fill < 1f && wordWidth * fill > feather * 2f)
+                if (fill < 1f && !rtl && wordWidth * fill > feather * 2f)
                 {
                     var crisp = new SKRect(fillClip.Left, fillClip.Top, edge - feather + 0.5f, fillClip.Bottom);
                     canvas.Save();
                     canvas.ClipRect(crisp);
-                    canvas.DrawText(word.Text, x, baseline, SKTextAlign.Left, font, highlightPaint);
+                    TextShaping.Draw(canvas, word.Text, x, baseline, align, font, highlightPaint);
                     canvas.Restore();
 
                     var strip = new SKRect(edge - feather, fillClip.Top, edge + pad * 0.5f, fillClip.Bottom);
@@ -191,7 +201,7 @@ internal static class KaraokeRenderer
                     canvas.ClipRect(strip);
                     // The gradient starts at the local origin, so move it to the feathered edge.
                     canvas.Translate(edge - feather, 0f);
-                    canvas.DrawText(word.Text, x - (edge - feather), baseline, SKTextAlign.Left, font, FeatherPaint);
+                    TextShaping.Draw(canvas, word.Text, x - (edge - feather), baseline, SKTextAlign.Left, font, FeatherPaint);
                     canvas.Restore();
                     FeatherPaint.Shader = null;
                 }
@@ -199,13 +209,16 @@ internal static class KaraokeRenderer
                 {
                     canvas.Save();
                     canvas.ClipRect(fillClip);
-                    canvas.DrawText(word.Text, x, baseline, SKTextAlign.Left, font, highlightPaint);
+                    TextShaping.Draw(canvas, word.Text, x, baseline, align, font, highlightPaint);
                     canvas.Restore();
                 }
             }
 
             canvas.Restore();
-            x += wordWidth + (i + 1 < words.Count && !words[i + 1].Glued ? wordSpace : 0);
+            var gap = rtl
+                ? i > 0 && !word.Glued ? wordSpace : 0f
+                : i + 1 < words.Count && !words[i + 1].Glued ? wordSpace : 0f;
+            x += rtl ? -(wordWidth + gap) : wordWidth + gap;
         }
     }
 
@@ -310,7 +323,7 @@ internal static class KaraokeRenderer
 
         var metrics = font.Metrics;
         var baseline = centerY - (metrics.Ascent + metrics.Descent) / 2f;
-        canvas.DrawText(text, x, baseline, SKTextAlign.Center, font, paint);
+        TextShaping.Draw(canvas, text, x, baseline, SKTextAlign.Center, font, paint);
     }
 
     public static float EaseOutCubic(float t)

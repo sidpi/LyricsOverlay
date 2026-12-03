@@ -60,7 +60,8 @@ internal static class LyricLayoutCache
         var totalEstimate = 0f;
         for (var i = 0; i < words.Count; i++)
         {
-            totalEstimate += measureFont.MeasureText(words[i].Text) + (i > 0 && !words[i].Glued ? spaceEstimate : 0f);
+            totalEstimate += TextShaping.Measure(words[i].Text, measureFont) +
+                             (i > 0 && !words[i].Glued ? spaceEstimate : 0f);
         }
 
         var fit = totalEstimate > maxWidth && totalEstimate > 0f ? maxWidth / totalEstimate : 1f;
@@ -73,7 +74,7 @@ internal static class LyricLayoutCache
         var lineWidth = 0f;
         for (var i = 0; i < words.Count; i++)
         {
-            widths[i] = font.MeasureText(words[i].Text);
+            widths[i] = TextShaping.Measure(words[i].Text, font);
             lineWidth += widths[i] + (i > 0 && !words[i].Glued ? space : 0f);
         }
 

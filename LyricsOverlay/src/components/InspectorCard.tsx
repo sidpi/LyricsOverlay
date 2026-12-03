@@ -3,7 +3,7 @@ import { RotateCcw } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { argbToRgb, withArgbAlpha } from "../lib/color";
 import { fontStack } from "../lib/styles";
-import { useAppStore, type InspectorView } from "../store/useAppStore";
+import { useAppStore, useT, type InspectorView } from "../store/useAppStore";
 
 function Toggle({
   on,
@@ -61,16 +61,17 @@ function Row({
 function SizeView() {
   const textScale = useAppStore((state) => state.overlay.textScale);
   const apply = useAppStore((state) => state.apply);
+  const t = useT();
   const percent = Math.round(textScale * 100);
   const fill = ((percent - 60) / 140) * 100;
 
   return (
     <div>
-      <p className="ui-label mb-3">Text size</p>
+      <p className="ui-label mb-3">{t("studio.textSize")}</p>
       <div className="flex items-center gap-3">
         <span className="text-[10px] font-semibold text-white/40">A</span>
         <input
-          aria-label="Text size"
+          aria-label={t("studio.textSize")}
           type="range"
           min={60}
           max={200}
@@ -90,7 +91,7 @@ function SizeView() {
           onClick={() => apply({ textScale: 1 })}
           className="text-[11px] font-medium text-white/45 transition-colors hover:text-white"
         >
-          Reset
+          {t("studio.reset")}
         </button>
       </div>
     </div>
@@ -101,10 +102,11 @@ function FontView() {
   const font = useAppStore((state) => state.overlay.font);
   const fonts = useAppStore((state) => state.overlay.fonts);
   const apply = useAppStore((state) => state.apply);
+  const t = useT();
 
   return (
     <div>
-      <p className="ui-label mb-2">Typeface</p>
+      <p className="ui-label mb-2">{t("studio.typeface")}</p>
       <div className="scroll-area -mr-1 max-h-[272px] overflow-y-auto pr-1">
         {fonts.map((name) => {
           const active = name === font;
@@ -135,22 +137,23 @@ const timingButton =
 function ScreenView() {
   const overlay = useAppStore((state) => state.overlay);
   const apply = useAppStore((state) => state.apply);
+  const t = useT();
   const shiftTiming = (delta: number) =>
     apply({ offsetMs: Math.max(-3000, Math.min(3000, overlay.offsetMs + delta)) });
 
   return (
     <div>
-      <Row title="Show lyrics">
+      <Row title={t("studio.showLyrics")}>
         <Toggle on={!overlay.hidden} onChange={(value) => apply({ hidden: !value })} />
       </Row>
 
       <div className="my-2 h-px w-full bg-white/[0.09]" />
 
-      <p className="ui-label mb-2">Display mode</p>
+      <p className="ui-label mb-2">{t("studio.displayMode")}</p>
       <div className="flex gap-1 rounded-[9px] bg-white/[0.04] p-1">
         {[
-          { id: "desktopOnly", label: "Idle Desktop" },
-          { id: "alwaysOnTop", label: "Over Any App" },
+          { id: "desktopOnly", label: t("studio.desktop") },
+          { id: "alwaysOnTop", label: t("studio.anyApp") },
         ].map((mode) => {
           const active = overlay.displayMode === mode.id;
           return (
@@ -167,12 +170,10 @@ function ScreenView() {
         })}
       </div>
       <p className="mt-[6px] text-[10.5px] leading-tight text-white/36">
-        {overlay.displayMode === "alwaysOnTop"
-          ? "Floats above apps; clicks pass straight through."
-          : "Only on the desktop; open apps stay above it."}
+        {t(overlay.displayMode === "alwaysOnTop" ? "studio.anyAppHint" : "studio.desktopHint")}
       </p>
 
-      <Row title="Auto-hide in fullscreen apps & games" subtitle="Games and fullscreen video hide the lyrics">
+      <Row title={t("studio.autoHide")} subtitle={t("studio.autoHideHint")}>
         <Toggle
           on={overlay.hideInFullscreen}
           onChange={(value) => apply({ hideInFullscreen: value })}
@@ -181,33 +182,54 @@ function ScreenView() {
 
       <div className="my-2 h-px w-full bg-white/[0.09]" />
 
-      <Row title="Keep the screen awake" subtitle="While music is playing">
+      <Row title={t("studio.keepAwake")} subtitle={t("studio.keepAwakeHint")}>
         <Toggle on={overlay.keepAwake} onChange={(value) => apply({ keepAwake: value })} />
       </Row>
-      <Row title="Full screen lyrics" subtitle="Centre the band over the whole work area">
+      <Row title={t("studio.fullScreen")} subtitle={t("studio.fullScreenHint")}>
         <Toggle on={overlay.fullScreen} onChange={(value) => apply({ fullScreen: value })} />
       </Row>
-      <Row title="Lyric timing" subtitle="Slide every line earlier or later">
+      <Row title={t("studio.timing")} subtitle={t("studio.timingHint")}>
         <div className="flex items-center gap-1">
-          <button onClick={() => shiftTiming(-100)} className={timingButton} aria-label="Lyrics earlier">
+          <button onClick={() => shiftTiming(-100)} className={timingButton} aria-label={t("studio.earlier")}>
             −
           </button>
           <span className="w-[44px] text-center text-[11px] font-medium tabular-nums text-white/60">
             {overlay.offsetMs > 0 ? "+" : ""}
             {(overlay.offsetMs / 1000).toFixed(1)}s
           </span>
-          <button onClick={() => shiftTiming(100)} className={timingButton} aria-label="Lyrics later">
+          <button onClick={() => shiftTiming(100)} className={timingButton} aria-label={t("studio.later")}>
             +
           </button>
         </div>
       </Row>
-      <Row title="Start with Windows" subtitle="Open quietly into the tray at sign-in">
+      <Row title={t("studio.startWindows")} subtitle={t("studio.startWindowsHint")}>
         <Toggle on={overlay.autoStart} onChange={(value) => apply({ autoStart: value })} />
       </Row>
 
       <div className="my-3 h-px w-full bg-white/[0.09]" />
 
-      <p className="ui-label mb-2">Lyrics source</p>
+      <p className="ui-label mb-2">{t("studio.language")}</p>
+      <p className="mb-2 text-[10.5px] leading-tight text-white/36">{t("studio.languageHint")}</p>
+      <div className="flex gap-1 rounded-[9px] bg-white/[0.04] p-1">
+        {overlay.languages.map((language) => {
+          const active = overlay.language === language.code;
+          return (
+            <button
+              key={language.code}
+              onClick={() => apply({ language: language.code })}
+              className={`flex-1 rounded-[7px] py-[6px] text-[11.5px] font-medium transition-colors ${
+                active ? "bg-white/12 text-white" : "text-white/45 hover:text-white/75"
+              }`}
+            >
+              {language.name}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="my-3 h-px w-full bg-white/[0.09]" />
+
+      <p className="ui-label mb-2">{t("studio.lyricsSource")}</p>
       <div className="flex gap-1 rounded-[9px] bg-white/[0.04] p-1">
         {["lrc.red", "lrclib"].map((provider) => {
           const active = overlay.lyricsProvider === provider;
@@ -263,29 +285,30 @@ function ColorRow({
 function AestheticsView() {
   const overlay = useAppStore((state) => state.overlay);
   const apply = useAppStore((state) => state.apply);
+  const t = useT();
 
   return (
     <div>
-      <Row title="Match the album cover" subtitle="Colors follow whatever is playing.">
+      <Row title={t("studio.matchCover")} subtitle={t("studio.matchCoverHint")}>
         <Toggle on={overlay.matchArtwork} onChange={(value) => apply({ matchArtwork: value })} />
       </Row>
 
       <div className="my-2 h-px w-full bg-white/[0.09]" />
 
       <ColorRow
-        label="Lyric text"
+        label={t("studio.lyricText")}
         value={overlay.textColor}
         disabled={overlay.matchArtwork}
         onChange={(value) => apply({ textColor: value })}
       />
       <ColorRow
-        label="Highlight"
+        label={t("studio.highlight")}
         value={overlay.highlightColor}
         disabled={overlay.matchArtwork}
         onChange={(value) => apply({ highlightColor: value })}
       />
       <ColorRow
-        label="Secondary text"
+        label={t("studio.secondary")}
         value={overlay.secondaryColor}
         disabled={overlay.matchArtwork}
         onChange={(value) => apply({ secondaryColor: value })}
@@ -297,7 +320,7 @@ function AestheticsView() {
           disabled={overlay.matchArtwork}
           className="flex items-center gap-1.5 text-[11px] font-medium text-white/45 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
         >
-          <RotateCcw size={11} strokeWidth={2.2} /> Reset colors
+          <RotateCcw size={11} strokeWidth={2.2} /> {t("studio.resetColors")}
         </button>
       </div>
     </div>
@@ -307,6 +330,7 @@ function AestheticsView() {
 export function InspectorCard() {
   const view = useAppStore((state) => state.inspector);
   const connected = useAppStore((state) => state.overlay.connected);
+  const t = useT();
   const lastView = useRef<InspectorView>("size");
   if (view) lastView.current = view;
   const shown = view ?? lastView.current;
@@ -338,7 +362,7 @@ export function InspectorCard() {
 
       {!connected ? (
         <p className="mt-3 border-t border-white/[0.07] pt-2.5 text-[10.5px] leading-tight text-white/30">
-          Waiting for LyricOverlay — changes apply as soon as it connects.
+          {t("studio.waiting")}
         </p>
       ) : null}
     </motion.aside>

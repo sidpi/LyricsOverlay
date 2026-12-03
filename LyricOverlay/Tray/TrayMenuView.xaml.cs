@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using LyricOverlay.Localization;
 using LyricOverlay.Rendering;
 
 using WpfBrush = System.Windows.Media.Brush;
@@ -20,28 +21,38 @@ internal partial class TrayMenuView : UserControl
         _callbacks = callbacks;
         InitializeComponent();
         Build();
+        Strings.Changed += OnLanguageChanged;
+        Unloaded += (_, _) => Strings.Changed -= OnLanguageChanged;
+    }
+
+    private static string S(string key) => Strings.T(key);
+
+    private void OnLanguageChanged()
+    {
+        MenuRoot.Children.Clear();
+        Build();
     }
 
     private void Build()
     {
         var root = MenuRoot;
 
-        AddHeader(root, "STUDIO");
-        root.Children.Add(Row("Open LyricsOverlay…", null, null, () =>
+        AddHeader(root, S("tray.studio"));
+        root.Children.Add(Row(S("tray.open"), null, null, () =>
         {
             _callbacks.OpenStudio();
             CloseMenu();
         }));
-        root.Children.Add(Row("Check for updates…", null, null, () =>
+        root.Children.Add(Row(S("tray.updates"), null, null, () =>
         {
             _callbacks.CheckForUpdates();
             CloseMenu();
         }));
 
         AddDivider(root);
-        AddHeader(root, "PLAYBACK");
+        AddHeader(root, S("tray.playback"));
         root.Children.Add(Row(
-            _callbacks.Hidden() ? "Show overlay" : "Hide overlay",
+            S(_callbacks.Hidden() ? "tray.show" : "tray.hide"),
             null,
             Hint("Ctrl+Alt+L"),
             () =>
@@ -50,10 +61,10 @@ internal partial class TrayMenuView : UserControl
                 CloseMenu();
             }));
 
-        AddToggle(root, "Pause tracking", _callbacks.Paused(), _callbacks.SetPaused);
+        AddToggle(root, S("tray.pause"), _callbacks.Paused(), _callbacks.SetPaused);
 
         AddDivider(root);
-        AddHeader(root, "DISPLAY");
+        AddHeader(root, S("tray.display"));
 
         var mode = _callbacks.DisplayMode();
         var desktopCheck = Check(mode == DisplayModes.DesktopOnly);
@@ -70,15 +81,15 @@ internal partial class TrayMenuView : UserControl
                 : Visibility.Collapsed;
         }
 
-        root.Children.Add(Row("Display: Idle Desktop Only", desktopCheck, null,
+        root.Children.Add(Row(S("tray.desktop"), desktopCheck, null,
             () => Choose(DisplayModes.DesktopOnly)));
-        root.Children.Add(Row("Display: Over Any App", topCheck, null,
+        root.Children.Add(Row(S("tray.anyApp"), topCheck, null,
             () => Choose(DisplayModes.AlwaysOnTop)));
-        AddToggle(root, "Auto-hide in Fullscreen", _callbacks.HideInFullscreen(),
+        AddToggle(root, S("tray.autoHide"), _callbacks.HideInFullscreen(),
             _callbacks.SetHideInFullscreen);
 
         AddDivider(root);
-        root.Children.Add(Row("Quit", null, Hint("Ctrl+Alt+Q"), () =>
+        root.Children.Add(Row(S("tray.quit"), null, Hint("Ctrl+Alt+Q"), () =>
         {
             _callbacks.Quit();
             CloseMenu();

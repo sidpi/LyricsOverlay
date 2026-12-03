@@ -1,4 +1,5 @@
 import { hexA } from "../lib/color";
+import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 const W = 1000;
@@ -98,25 +99,25 @@ export function ConstellationEngine({ frame, colors, font }: EngineProps) {
               />
               <foreignObject
                 x={node.x + dx - 100}
-                y={node.y + dy - 20}
+                y={node.y + dy - 30}
                 width={200}
-                height={56}
+                height={76}
                 style={{ overflow: "visible" }}
               >
-                <div
+                <LyricWord
+                  text={node.word.text}
+                  active={active}
+                  highlight={hexA(colors.highlight, 0.18)}
                   style={{
                     width: "100%",
                     textAlign: "center",
                     fontSize: 24,
                     fontWeight: 600,
-                    whiteSpace: "nowrap",
                     color: active ? "#fff" : reached ? hexA(colors.lyricText, 0.78) : hexA(colors.secondaryText, 0.45),
                     textShadow: active ? `0 0 26px ${hexA(colors.highlight, 0.8)}` : "none",
                     transition: "color 300ms ease",
                   }}
-                >
-                  {node.word.text}
-                </div>
+                />
               </foreignObject>
             </g>
           );

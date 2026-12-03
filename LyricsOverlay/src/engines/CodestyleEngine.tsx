@@ -1,5 +1,6 @@
 import { DEMO_TRACK } from "../lib/lyrics";
 import { hexA } from "../lib/color";
+import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 const MONO = '"Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace';
@@ -8,10 +9,6 @@ const MONO = '"Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospac
 export function CodestyleEngine({ frame, colors }: EngineProps) {
   const total = DEMO_TRACK.lines.length;
   const previous = DEMO_TRACK.lines[(frame.lineIndex - 1 + total) % total];
-  const text = frame.line.text;
-  const typedCount = Math.min(text.length, Math.ceil(text.length * frame.lineProgress));
-  const typed = text.slice(0, typedCount);
-  const ghost = text.slice(typedCount);
   const accent = "#FF3B30";
   const upcoming = [1, 2].flatMap((offset) => {
     const line = DEMO_TRACK.lines[frame.lineIndex + offset];
@@ -52,11 +49,22 @@ export function CodestyleEngine({ frame, colors }: EngineProps) {
           }}
         >
           <span style={{ color: accent, fontSize: 34 }}>&gt;</span>
-          <span>
-            <span style={{ color: colors.lyricText, textShadow: `0 0 42px ${hexA(accent, 0.28)}` }}>
-              {typed}
-            </span>
-            <span style={{ color: hexA(colors.lyricText, 0.3) }}>{ghost}</span>
+          <span style={{ display: "flex", flexWrap: "wrap", gap: "0 0.1em" }}>
+            {frame.line.words.map((word, i) => {
+              const typed = i <= frame.activeWordIndex;
+              return (
+                <LyricWord
+                  key={`${frame.lineIndex}-${i}`}
+                  text={word.text}
+                  active={typed}
+                  highlight={hexA(accent, 0.14)}
+                  style={{
+                    color: typed ? colors.lyricText : hexA(colors.lyricText, 0.3),
+                    textShadow: typed ? `0 0 42px ${hexA(accent, 0.28)}` : "none",
+                  }}
+                />
+              );
+            })}
           </span>
         </div>
 

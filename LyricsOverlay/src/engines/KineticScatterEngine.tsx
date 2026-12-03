@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { hexA } from "../lib/color";
+import { LyricWord } from "../components/LyricWord";
 import { useAppStore } from "../store/useAppStore";
 import type { EngineProps } from "./types";
 
@@ -111,11 +112,13 @@ const density = (count: number) =>
 const measureText = (() => {
   let context: CanvasRenderingContext2D | null = null;
   return (text: string, size: number, font: string) => {
-    if (typeof document === "undefined") return text.length * size * 0.56;
+    if (typeof document === "undefined") return 0;
     context ??= document.createElement("canvas").getContext("2d");
-    if (!context) return text.length * size * 0.56;
+    if (!context) return 0;
     context.font = `700 ${size}px ${font}`;
-    return context.measureText(text).width;
+    const metrics = context.measureText(text);
+    // Real glyph bounds, not a character-count estimate: overhanging matras are included.
+    return Math.max(metrics.width, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight);
   };
 })();
 
@@ -155,14 +158,19 @@ const layout = (
     }
 
     let size = Math.max(18, size0 * (0.88 + 0.27 * hash(i * 3 + lineIndex * 71)));
-    const natural = measureText(text, size, font) + size * 0.48;
-    if (natural > maxWidth) size *= maxWidth / natural;
+    const natural = measureText(text, size, font);
+    if (natural <= 0) {
+      slots.push({ x: 0, y: 0, size: 0, rotation: 0 });
+      return;
+    }
+    const widthAtSize = natural + size * 0.48;
+    if (widthAtSize > maxWidth) size *= maxWidth / widthAtSize;
     size = Math.max(18, size);
 
     const textWidth = measureText(text, size, font);
-    const overhang = Math.max(textWidth + size * 0.48, size * 1.35) * 0.06;
+    const overhang = Math.max(textWidth + size * 0.48, size * 1.7) * 0.06;
     const w = textWidth + size * 0.48 + overhang;
-    const h = size * 1.35 + size * 0.16 + overhang;
+    const h = size * 1.7 + overhang;
 
     const cell = order[i];
     const column = cell % columns;
@@ -287,39 +295,25 @@ export function KineticScatterEngine({ frame, colors, font, stage }: EngineProps
                 <motion.div
                   initial={{ opacity: 0, scale: 0.92 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.28, ease: "easeOut", delay: i * 0.022 }}
+                  transition={{ duration: 0.28, ease: "easeOut" }}
                   style={{ transformOrigin: "center", overflow: "visible" }}
                 >
-                  <motion.div
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{
-                      duration: 5 + (i % 3) * 0.7,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                  >
-                    <span
+                  <div style={{ transform: `translateY(${Math.sin(frame.time * 1.2 + i) * 5}px)` }}>
+                    <LyricWord
+                      text={word.text}
+                      active={active}
+                      highlight="#FFFFFF"
                       style={{
-                        display: "inline-block",
-                        padding: "0.08em 0.24em",
                         fontSize: slot.size,
                         fontWeight: 700,
-                        lineHeight: 1.35,
-                        letterSpacing: "-0.02em",
-                        whiteSpace: "nowrap",
-                        overflow: "visible",
                         color: active ? "#0A0A0A" : "#F3F4F6",
-                        background: active ? "#FFFFFF" : "transparent",
                         opacity,
                         transform: `rotate(${slot.rotation}deg)`,
                         textShadow: active ? "none" : `0 0 26px ${hexA(colors.highlight, 0.3)}`,
-                        transition:
-                          "color 260ms ease, background-color 260ms ease, opacity 260ms ease",
+                        transition: "color 260ms ease, opacity 260ms ease",
                       }}
-                    >
-                      {word.text}
-                    </span>
-                  </motion.div>
+                    />
+                  </div>
                 </motion.div>
               </div>
             );

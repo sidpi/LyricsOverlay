@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using LyricOverlay.Diagnostics;
+using LyricOverlay.Localization;
 using LyricOverlay.Lyrics;
 using LyricOverlay.Services;
 
@@ -25,6 +26,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        Strings.Init(Rendering.OverlayStyle.Load().Language);
 
         try
         {
@@ -130,6 +133,8 @@ public partial class App : Application
     {
         try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { }
         Console.WriteLine("== LyricOverlay self-test ==");
+        Console.WriteLine($"locale:  {Strings.Language} ({(Strings.SelfCheck() ? "ok" : "FAILED")})");
+        Console.WriteLine($"shaping: {(Rendering.TextShaping.SelfCheck() ? "ok" : "FAILED")}");
         try
         {
             var snapshot = await MediaSessionService.ReadAsync();

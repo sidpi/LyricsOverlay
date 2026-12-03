@@ -925,19 +925,19 @@ internal static class StyleRenderers
 
         var font = RenderCache.Font(typeface, size);
         var metrics = font.Metrics;
-        var width = font.MeasureText(text);
+        var width = TextShaping.Measure(text, font);
         var x = centerX - width / 2f;
         var baseline = centerY - (metrics.Ascent + metrics.Descent) / 2f;
 
         using var basePaint = new SKPaint { IsAntialias = true, Color = WithAlpha(color, alpha * 0.55f) };
-        canvas.DrawText(text, x, baseline, SKTextAlign.Left, font, basePaint);
+        TextShaping.Draw(canvas, text, x, baseline, SKTextAlign.Left, font, basePaint);
 
         if (fill <= 0f)
         {
             return;
         }
 
-        var pad = Math.Max(3f, size * 0.18f);
+        var pad = Math.Max(3f, size * (TextShaping.IsComplex(text) ? 0.28f : 0.18f));
         var blur = Math.Max(4f, size * 0.2f);
         var clip = new SKRect(x - pad, baseline + metrics.Ascent - pad,
             x + width * fill + pad * (fill >= 1f ? 1f : 0.5f), baseline + metrics.Descent + pad);
@@ -959,14 +959,14 @@ internal static class StyleRenderers
                 MathF.Ceiling(baseline + metrics.Descent + glowPad));
             canvas.Save();
             canvas.ClipRect(glowClip);
-            canvas.DrawText(text, x, baseline, SKTextAlign.Left, glowFont, glowPaint);
+            TextShaping.Draw(canvas, text, x, baseline, SKTextAlign.Left, glowFont, glowPaint);
             canvas.Restore();
         }
 
         using var fillPaint = new SKPaint { IsAntialias = true, Color = WithAlpha(color, alpha) };
         canvas.Save();
         canvas.ClipRect(clip);
-        canvas.DrawText(text, x, baseline, SKTextAlign.Left, font, fillPaint);
+        TextShaping.Draw(canvas, text, x, baseline, SKTextAlign.Left, font, fillPaint);
         canvas.Restore();
     }
 

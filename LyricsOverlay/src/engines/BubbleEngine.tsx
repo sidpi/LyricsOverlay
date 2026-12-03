@@ -1,4 +1,5 @@
 import { hexA } from "../lib/color";
+import { LyricWord } from "../components/LyricWord";
 import { DEMO_TRACK } from "../lib/lyrics";
 import type { EngineProps } from "./types";
 
@@ -53,15 +54,16 @@ export function BubbleEngine({ frame, colors, font }: EngineProps) {
         }}
       >
         {frame.line.words.map((word, i) => (
-          <span
+          <LyricWord
             key={`${word.text}-${i}`}
+            text={word.text}
+            active={i === frame.activeWord}
+            highlight={hexA(colors.highlight, 0.28)}
             style={{
               color: i <= frame.activeWord ? "#fff" : "rgba(255,255,255,0.34)",
               transition: "color 180ms ease",
             }}
-          >
-            {word.text}
-          </span>
+          />
         ))}
       </div>
     </div>

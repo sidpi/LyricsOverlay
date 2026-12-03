@@ -24,9 +24,6 @@ internal static class ScatterRenderer
     private const float PadXEm = 0.24f;
     private const float PadYEm = 0.08f;
 
-    /// <summary>Generous line box so ascenders and descenders never clip.</summary>
-    private const float LineHeight = 1.35f;
-
     /// <summary>Minimum air between any two word boxes, in pixels.</summary>
     private const float Clearance = 28f;
 
@@ -299,17 +296,23 @@ internal static class ScatterRenderer
             // A word never exceeds the safe stage: shrink it rather than let it clip.
             var maxWidth = width * 0.94f;
             var measure = RenderCache.Font(typeface, size, subpixelEdging: false);
-            var natural = measure.MeasureText(text) + size * PadXEm * 2f;
-            if (natural > maxWidth && natural > 0f)
+            var ink = TextShaping.InkBounds(text, measure);
+            var natural = ink.Width + size * PadXEm * 2f;
+            if (natural <= 0f)
+            {
+                continue;
+            }
+
+            if (natural > maxWidth)
             {
                 size *= maxWidth / natural;
             }
 
             size = Math.Max(18f, size);
             var font = RenderCache.Font(typeface, size);
-            var textWidth = font.MeasureText(text);
-            var boxWidth = textWidth + size * PadXEm * 2f;
-            var boxHeight = size * LineHeight + size * PadYEm * 2f;
+            ink = TextShaping.InkBounds(text, font);
+            var boxWidth = ink.Width + size * PadXEm * 2f;
+            var boxHeight = ink.Height + size * PadYEm * 2f;
 
             // The tilt is part of the footprint: pad the box by the rotation's overhang.
             var overhang = Math.Max(boxWidth, boxHeight) * 0.06f;
@@ -519,14 +522,14 @@ internal static class ScatterRenderer
     {
         var font = RenderCache.Font(typeface, size);
         using var paint = new SKPaint { IsAntialias = true, Color = WithAlpha(OffWhite, alpha) };
-        var metrics = font.Metrics;
-        var textWidth = font.MeasureText(text);
+        var ink = TextShaping.InkBounds(text, font);
 
         canvas.Save();
         canvas.Translate(center.X, center.Y);
         canvas.RotateDegrees(rotation);
         canvas.Scale(scale, scale);
-        canvas.DrawText(text, -textWidth / 2f, -(metrics.Ascent + metrics.Descent) / 2f,
+        // Align by the shaped ink box, not the advance width: Devanagari bearings skew the advance.
+        TextShaping.Draw(canvas, text, -ink.Width / 2f, -(ink.Top + ink.Bottom) / 2f,
             SKTextAlign.Left, font, paint);
         canvas.Restore();
     }
@@ -536,12 +539,12 @@ internal static class ScatterRenderer
         SKPoint center, float rotation, float scale, float alpha, SKColor glow)
     {
         var font = RenderCache.Font(typeface, size);
-        var metrics = font.Metrics;
-        var textWidth = font.MeasureText(text);
+        var ink = TextShaping.InkBounds(text, font);
+        var textWidth = ink.Width;
         var padX = size * PadXEm;
         var padY = size * PadYEm;
         var boxWidth = textWidth + padX * 2f;
-        var boxHeight = size * LineHeight + padY * 2f;
+        var boxHeight = ink.Height + padY * 2f;
 
         canvas.Save();
         canvas.Translate(center.X, center.Y);
@@ -567,9 +570,9 @@ internal static class ScatterRenderer
         };
         canvas.DrawRect(new SKRect(-boxWidth / 2f, -boxHeight / 2f, boxWidth / 2f, boxHeight / 2f), badge);
 
-        using var ink = new SKPaint { IsAntialias = true, Color = WithAlpha(BadgeText, alpha) };
-        canvas.DrawText(text, -textWidth / 2f, -(metrics.Ascent + metrics.Descent) / 2f,
-            SKTextAlign.Left, font, ink);
+        using var inkPaint = new SKPaint { IsAntialias = true, Color = WithAlpha(BadgeText, alpha) };
+        TextShaping.Draw(canvas, text, -textWidth / 2f, -(ink.Top + ink.Bottom) / 2f,
+            SKTextAlign.Left, font, inkPaint);
         canvas.Restore();
     }
 

@@ -2,13 +2,13 @@ import { motion } from "framer-motion";
 import { Minus, Play, RefreshCw, Square, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { isHosted, windowControls } from "../lib/bridge";
-import { useAppStore, type InspectorView } from "../store/useAppStore";
+import { useAppStore, useT, type InspectorView } from "../store/useAppStore";
 
-const TABS: { id: InspectorView; label: string }[] = [
-  { id: "size", label: "Size" },
-  { id: "font", label: "Font" },
-  { id: "screen", label: "Screen" },
-  { id: "aesthetics", label: "Aesthetics" },
+const TABS: { id: InspectorView; key: string }[] = [
+  { id: "size", key: "studio.tab.size" },
+  { id: "font", key: "studio.tab.font" },
+  { id: "screen", key: "studio.tab.screen" },
+  { id: "aesthetics", key: "studio.tab.aesthetics" },
 ];
 
 function Tip({ label, children }: { label: string; children: ReactNode }) {
@@ -31,15 +31,16 @@ export function TopBar() {
   const overlay = useAppStore((state) => state.overlay);
   const launch = useAppStore((state) => state.launch);
   const refresh = useAppStore((state) => state.refresh);
+  const t = useT();
 
   // Hosted inside LyricOverlay itself: there is no separate app to launch.
   const hosted = isHosted();
 
   const status = !overlay.connected
-    ? "Overlay offline"
+    ? t("studio.status.offline")
     : overlay.playing && overlay.track
       ? `${overlay.track} — ${overlay.artist}`
-      : "Overlay connected";
+      : t("studio.status.connected");
 
   return (
     <header
@@ -78,7 +79,7 @@ export function TopBar() {
                     style={{ background: "rgba(255,255,255,0.14)" }}
                   />
                 ) : null}
-                <span className="relative">{tab.label}</span>
+                <span className="relative">{t(tab.key)}</span>
               </button>
             );
           })}
@@ -101,17 +102,17 @@ export function TopBar() {
             {status}
           </span>
           {hosted ? null : (
-            <Tip label={overlay.connected ? "LyricOverlay is running" : "Open LyricOverlay"}>
-              <button onClick={() => void launch()} className={iconButton} aria-label="Launch overlay">
+            <Tip label={t(overlay.connected ? "studio.tip.running" : "studio.tip.open")}>
+              <button onClick={() => void launch()} className={iconButton} aria-label={t("studio.aria.launch")}>
                 <Play size={13} strokeWidth={2.3} />
               </button>
             </Tip>
           )}
-          <Tip label="Refresh from overlay">
+          <Tip label={t("studio.tip.refresh")}>
             <button
               onClick={() => void refresh()}
               className={iconButton}
-              aria-label="Refresh overlay state"
+              aria-label={t("studio.aria.refresh")}
             >
               <RefreshCw size={13} strokeWidth={2.3} />
             </button>
@@ -121,21 +122,21 @@ export function TopBar() {
         <div className="flex items-center gap-0.5 pl-1">
           <button
             onClick={() => void windowControls.minimize()}
-            aria-label="Minimize"
+            aria-label={t("studio.aria.minimize")}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/10 hover:text-white"
           >
             <Minus size={14} strokeWidth={2.4} />
           </button>
           <button
             onClick={() => void windowControls.toggleMaximize()}
-            aria-label="Maximize"
+            aria-label={t("studio.aria.maximize")}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/10 hover:text-white"
           >
             <Square size={11.5} strokeWidth={2.4} />
           </button>
           <button
             onClick={() => void windowControls.hide()}
-            aria-label="Close"
+            aria-label={t("studio.aria.close")}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-[#E5484D] hover:text-white"
           >
             <X size={14} strokeWidth={2.4} />

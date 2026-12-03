@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using LyricOverlay.Diagnostics;
 using LyricOverlay.Services;
@@ -156,7 +157,8 @@ public sealed class LyricsProvider
                 var path = Path.Combine(folder, candidate);
                 if (File.Exists(path))
                 {
-                    var parsed = LrcDocument.Parse(File.ReadAllText(path));
+                    // LRC text is UTF-8 (with or without BOM); never let the machine codepage mangle scripts.
+                    var parsed = LrcDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
                     if (parsed is not null)
                     {
                         return parsed;

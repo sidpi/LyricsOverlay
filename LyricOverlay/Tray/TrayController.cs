@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using LyricOverlay.Localization;
 using LyricOverlay.Rendering;
 
 namespace LyricOverlay.Tray;
@@ -43,10 +44,11 @@ internal sealed class TrayController : IDisposable
         _notifyIcon = new NotifyIcon
         {
             Icon = _icon,
-            Text = "Lyric Overlay — double-click to open the studio",
+            Text = Strings.T("tray.tooltip"),
             Visible = true,
         };
 
+        Strings.Changed += OnLanguageChanged;
         _notifyIcon.MouseUp += (_, e) =>
         {
             if (e.Button == MouseButtons.Right)
@@ -79,8 +81,11 @@ internal sealed class TrayController : IDisposable
         menu.Show();
     }
 
+    private void OnLanguageChanged() => _notifyIcon.Text = Strings.T("tray.tooltip");
+
     public void Dispose()
     {
+        Strings.Changed -= OnLanguageChanged;
         _menu?.Close();
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();

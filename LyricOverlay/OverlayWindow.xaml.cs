@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using SkiaSharp;
 using SkiaSharp.Views.Desktop;
 using LyricOverlay.Diagnostics;
+using LyricOverlay.Localization;
 using LyricOverlay.Lyrics;
 using LyricOverlay.Native;
 using LyricOverlay.Rendering;
@@ -520,6 +521,9 @@ public partial class OverlayWindow : Window
     {
         style = StyleCatalog.NameOf(_styleKind),
         font = _style.Font,
+        language = Strings.Language,
+        strings = Strings.All,
+        languages = Strings.Languages.Select(code => new { code, name = Strings.NameOf(code) }).ToArray(),
         textScale = Math.Round(_style.TextScale, 2),
         fullScreen = _style.FullScreen,
         hidden = _hidden,
@@ -561,6 +565,16 @@ public partial class OverlayWindow : Window
             font.GetString() is { Length: > 0 } fontName)
         {
             SetFont(fontName);
+        }
+
+        if (patch.TryGetProperty("language", out var language) && language.ValueKind == JsonValueKind.String &&
+            language.GetString() is { Length: > 0 } languageCode)
+        {
+            _style.Language = languageCode;
+            _style.Save();
+            Strings.Set(languageCode);
+            Canvas.InvalidateVisual();
+            _studio?.SyncState();
         }
 
         if (patch.TryGetProperty("textScale", out var scale) && scale.TryGetDouble(out var scaleValue))

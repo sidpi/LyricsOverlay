@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import enStrings from "../../../LyricOverlay/Locales/en.json";
 import { invokeCommand, listenEvent } from "../lib/bridge";
 import { FALLBACK_FONTS, FALLBACK_STYLES, type StyleOption } from "../lib/styles";
 
@@ -9,6 +10,9 @@ export interface OverlayState {
   connected: boolean;
   style: string;
   font: string;
+  language: string;
+  strings: Record<string, string>;
+  languages: { code: string; name: string }[];
   textScale: number;
   fullScreen: boolean;
   hidden: boolean;
@@ -34,6 +38,7 @@ export interface OverlayState {
 export interface OverlayPatch {
   style?: string;
   font?: string;
+  language?: string;
   textScale?: number;
   fullScreen?: boolean;
   hidden?: boolean;
@@ -54,6 +59,15 @@ export const FALLBACK_STATE: OverlayState = {
   connected: false,
   style: "Kinetic",
   font: "Segoe UI",
+  language: "auto",
+  strings: enStrings,
+  languages: [
+    { code: "en", name: "English" },
+    { code: "hi", name: "हिन्दी" },
+    { code: "ko", name: "한국어" },
+    { code: "ja", name: "日本語" },
+    { code: "zh", name: "简体中文" },
+  ],
   textScale: 1,
   fullScreen: false,
   hidden: false,
@@ -155,6 +169,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setInspector: (view) => set({ inspector: view }),
   toggleInspector: (view) => set({ inspector: get().inspector === view ? null : view }),
 }));
+
+export const useT = () => {
+  const strings = useAppStore((state) => state.overlay.strings);
+  return (key: string) => strings?.[key] ?? key;
+};
 
 let booted = false;
 

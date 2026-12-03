@@ -70,6 +70,34 @@ body {
   letter-spacing: -0.02em;
 }
 
+/* One word = one string node. The highlight lives on the wrapper so it follows the
+   shaper's real glyph box (including matras and vowel marks) and any rotation/scale. */
+.lyric-word {
+  position: relative;
+  display: inline-block;
+  padding: 0.22em 0.32em;
+  line-height: 1.7;
+  letter-spacing: normal;
+  white-space: nowrap;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.lyric-word::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 0.3em;
+  background: var(--word-highlight, transparent);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.lyric-word[data-active="true"]::before {
+  opacity: 1;
+}
+
 .ui-label {
   font-size: 11px;
   letter-spacing: 0.09em;

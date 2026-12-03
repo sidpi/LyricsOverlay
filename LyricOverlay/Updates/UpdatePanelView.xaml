@@ -190,7 +190,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Margin="0,0,8,0">
-                    <TextBlock Text="SOFTWARE UPDATE"
+                    <TextBlock Text="{DynamicResource t.update.kicker}"
                                FontSize="10.5"
                                Foreground="#6BFFFFFF" />
                     <TextBlock x:Name="Title"
@@ -210,7 +210,7 @@
                         Grid.Column="1"
                         Style="{StaticResource IconButton}"
                         VerticalAlignment="Top"
-                        ToolTip="Close">
+                        ToolTip="{DynamicResource t.update.close}">
                     <Path Data="M5 5 L13 13 M13 5 L5 13"
                           Stroke="#8CFFFFFF"
                           StrokeThickness="1.6"
@@ -229,7 +229,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Check GitHub Releases for a newer build."
+                    <TextBlock Text="{DynamicResource t.update.idle}"
                                Margin="0,0,12,0"
                                VerticalAlignment="Center"
                                FontSize="11.5"
@@ -237,7 +237,7 @@
                                Foreground="{StaticResource MutedText}" />
                     <Button x:Name="CheckButton"
                             Grid.Column="1"
-                            Content="Check"
+                            Content="{DynamicResource t.update.check}"
                             Style="{StaticResource GhostButton}" />
                 </Grid>
 
@@ -261,10 +261,10 @@
                         </Path>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="Looking for a newer build…"
+                        <TextBlock Text="{DynamicResource t.update.checking}"
                                    FontSize="12.5"
                                    Foreground="#D9FFFFFF" />
-                        <TextBlock Text="This only takes a moment."
+                        <TextBlock Text="{DynamicResource t.update.moment}"
                                    Margin="0,2,0,0"
                                    FontSize="10.5"
                                    Foreground="#5CFFFFFF" />
@@ -294,7 +294,7 @@
                                    Foreground="#E0FFFFFF" />
                     </StackPanel>
                     <Button x:Name="UpToDateCheckButton"
-                            Content="Check again"
+                            Content="{DynamicResource t.update.checkAgain}"
                             HorizontalAlignment="Right"
                             Margin="0,14,0,0"
                             Style="{StaticResource GhostButton}" />
@@ -345,11 +345,11 @@
 
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                         <Button x:Name="UpdateNowButton"
-                                Content="Update Now"
+                                Content="{DynamicResource t.update.updateNow}"
                                 MinWidth="130"
                                 Style="{StaticResource PrimaryButton}" />
                         <Button x:Name="LaterButton"
-                                Content="Later"
+                                Content="{DynamicResource t.update.later}"
                                 Margin="8,0,0,0"
                                 Style="{StaticResource GhostButton}" />
                     </StackPanel>
@@ -417,7 +417,7 @@
                                    FontSize="10.5"
                                    Foreground="#61FFFFFF" />
                         <Button x:Name="CancelButton"
-                                Content="Cancel"
+                                Content="{DynamicResource t.update.cancel}"
                                 HorizontalAlignment="Right"
                                 Style="{StaticResource LinkButton}" />
                     </Grid>
@@ -446,7 +446,7 @@
                     </Border>
 
                     <Grid Margin="0,12,0,0">
-                        <TextBlock Text="Verifying signature &amp; installing update…"
+                        <TextBlock Text="{DynamicResource t.update.installing}"
                                    Margin="0,0,12,0"
                                    VerticalAlignment="Center"
                                    FontSize="12"
@@ -459,7 +459,7 @@
                                  VerticalAlignment="Center"
                                  Fill="{StaticResource Amber}" />
                     </Grid>
-                    <TextBlock Text="Keep LyricsOverlay open — closing is disabled until it finishes."
+                    <TextBlock Text="{DynamicResource t.update.keepOpen}"
                                Margin="0,6,0,0"
                                FontSize="10.5"
                                TextWrapping="Wrap"
@@ -484,7 +484,7 @@
                         </Viewbox>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="Update installed — restarting…"
+                        <TextBlock Text="{DynamicResource t.update.restarted}"
                                    FontSize="12.5"
                                    Foreground="#E0FFFFFF" />
                         <TextBlock x:Name="RestartingText"
@@ -527,11 +527,11 @@
 
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <Button x:Name="RetryButton"
-                                Content="Retry"
+                                Content="{DynamicResource t.update.retry}"
                                 MinWidth="96"
                                 Style="{StaticResource PrimaryButton}" />
                         <Button x:Name="ErrorDismissButton"
-                                Content="Dismiss"
+                                Content="{DynamicResource t.update.dismiss}"
                                 Margin="8,0,0,0"
                                 Style="{StaticResource GhostButton}" />
                     </StackPanel>

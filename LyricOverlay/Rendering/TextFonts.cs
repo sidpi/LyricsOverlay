@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using SkiaSharp;
 
 namespace LyricOverlay.Rendering;
@@ -55,6 +57,15 @@ internal static class TextFonts
     private static readonly string[] Japanese = { "Yu Gothic UI", "Meiryo", "MS Gothic", "Noto Sans CJK JP" };
     private static readonly string[] Chinese = { "Microsoft YaHei", "Microsoft JhengHei", "SimSun", "Noto Sans CJK SC" };
     private static readonly string[] Generic = { "Segoe UI", "Arial Unicode MS", "Microsoft YaHei" };
+    private static readonly string[] Arabic = { "Segoe UI", "Arial", "Noto Sans Arabic", "Microsoft Uighur" };
+    private static readonly string[] Hebrew = { "Segoe UI", "Arial", "David", "Noto Sans Hebrew" };
+    private static readonly string[] Cyrillic = { "Segoe UI", "Arial", "Noto Sans" };
+
+    // The app ships Devanagari faces so Hindi lyrics render even on machines without one installed.
+    private const string DevanagariRegular = "LyricOverlay.Assets.Fonts.NotoSansDevanagari-Regular.ttf";
+    private const string DevanagariBold = "LyricOverlay.Assets.Fonts.NotoSansDevanagari-Bold.ttf";
+    private static SKTypeface? _devanagariRegular;
+    private static SKTypeface? _devanagariBold;
 
     public static SKTypeface ForText(SKTypeface preferred, string? text)
     {
@@ -93,6 +104,12 @@ internal static class TextFonts
             return preferred;
         }
 
+        if ((mask & Scripts.Devanagari) != 0 &&
+            Bundled(preferred.FontStyle.Weight >= 700, text) is { } devanagari)
+        {
+            return devanagari;
+        }
+
         foreach (var family in Candidates(mask))
         {
             var face = SKTypeface.FromFamilyName(family, preferred.FontStyle);
@@ -120,6 +137,40 @@ internal static class TextFonts
         return preferred;
     }
 
+    private static SKTypeface? Bundled(bool bold, string text)
+    {
+        var cached = bold ? _devanagariBold : _devanagariRegular;
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var name = bold ? DevanagariBold : DevanagariRegular;
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
+        if (stream is null)
+        {
+            return null;
+        }
+
+        var face = SKTypeface.FromStream(stream);
+        if (face is null || !Covers(face, text))
+        {
+            face?.Dispose();
+            return null;
+        }
+
+        if (bold)
+        {
+            _devanagariBold = face;
+        }
+        else
+        {
+            _devanagariRegular = face;
+        }
+
+        return face;
+    }
+
     private static IEnumerable<string> Candidates(int mask)
     {
         if ((mask & Scripts.Hangul) != 0)
@@ -141,6 +192,30 @@ internal static class TextFonts
         if ((mask & Scripts.Han) != 0)
         {
             foreach (var family in Chinese)
+            {
+                yield return family;
+            }
+        }
+
+        if ((mask & Scripts.Arabic) != 0)
+        {
+            foreach (var family in Arabic)
+            {
+                yield return family;
+            }
+        }
+
+        if ((mask & Scripts.Hebrew) != 0)
+        {
+            foreach (var family in Hebrew)
+            {
+                yield return family;
+            }
+        }
+
+        if ((mask & Scripts.Cyrillic) != 0)
+        {
+            foreach (var family in Cyrillic)
             {
                 yield return family;
             }
@@ -198,6 +273,22 @@ internal static class TextFonts
             {
                 mask |= Scripts.Han;
             }
+            else if (IsDevanagari(ch))
+            {
+                mask |= Scripts.Devanagari;
+            }
+            else if (IsArabic(ch))
+            {
+                mask |= Scripts.Arabic;
+            }
+            else if (IsHebrew(ch))
+            {
+                mask |= Scripts.Hebrew;
+            }
+            else if (IsCyrillic(ch))
+            {
+                mask |= Scripts.Cyrillic;
+            }
             else if (char.IsLetterOrDigit(ch))
             {
                 mask |= Scripts.Other;
@@ -224,11 +315,31 @@ internal static class TextFonts
                                           (ch >= '\u3400' && ch <= '\u4DBF') ||
                                           (ch >= '\uF900' && ch <= '\uFAFF');
 
+    private static bool IsDevanagari(char ch) => (ch >= '\u0900' && ch <= '\u097F') ||
+                                                 (ch >= '\uA8E0' && ch <= '\uA8FF');
+
+    private static bool IsArabic(char ch) => (ch >= '\u0600' && ch <= '\u06FF') ||
+                                             (ch >= '\u0750' && ch <= '\u077F') ||
+                                             (ch >= '\u08A0' && ch <= '\u08FF') ||
+                                             (ch >= '\uFB50' && ch <= '\uFDFF') ||
+                                             (ch >= '\uFE70' && ch <= '\uFEFF');
+
+    private static bool IsHebrew(char ch) => (ch >= '\u0590' && ch <= '\u05FF') ||
+                                             (ch >= '\uFB1D' && ch <= '\uFB4F');
+
+    private static bool IsCyrillic(char ch) => (ch >= '\u0400' && ch <= '\u052F') ||
+                                               (ch >= '\u2DE0' && ch <= '\u2DFF') ||
+                                               (ch >= '\uA640' && ch <= '\uA69F');
+
     private static class Scripts
     {
         public const int Hangul = 1;
         public const int Kana = 2;
         public const int Han = 4;
         public const int Other = 8;
+        public const int Devanagari = 16;
+        public const int Arabic = 32;
+        public const int Hebrew = 64;
+        public const int Cyrillic = 128;
     }
 }

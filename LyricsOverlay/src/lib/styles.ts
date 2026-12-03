@@ -111,15 +111,19 @@ const LOOKS: Record<string, StyleLook> = {
 export const lookFor = (name: string): StyleLook => LOOKS[name] ?? LOOKS.Kinetic;
 
 const FONT_STACKS: Record<string, string> = {
-  "SF Pro Display": '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
-  "Segoe UI": '"Segoe UI", "Segoe UI Variable Text", system-ui, sans-serif',
-  "Segoe UI Variable Display": '"Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
-  Bahnschrift: '"Bahnschrift", "Segoe UI", system-ui, sans-serif',
-  Georgia: 'Georgia, "Times New Roman", serif',
-  Consolas: 'Consolas, "Cascadia Mono", ui-monospace, monospace',
-  "Cascadia Mono": '"Cascadia Mono", Consolas, ui-monospace, monospace',
-  "Cascadia Code": '"Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace',
+  "SF Pro Display": '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui',
+  "Segoe UI": '"Segoe UI", "Segoe UI Variable Text", system-ui',
+  "Segoe UI Variable Display": '"Segoe UI Variable Display", "Segoe UI", system-ui',
+  Bahnschrift: '"Bahnschrift", "Segoe UI", system-ui',
+  Georgia: 'Georgia, "Times New Roman"',
+  Consolas: 'Consolas, "Cascadia Mono", ui-monospace',
+  "Cascadia Mono": '"Cascadia Mono", Consolas, ui-monospace',
+  "Cascadia Code": '"Cascadia Code", "Cascadia Mono", Consolas, ui-monospace',
 };
 
+// Complex scripts must fall back to a shaped face, never to a tofu-substituted Latin one.
+const COMPLEX_FALLBACK =
+  '"Noto Sans Devanagari", "Nirmala UI", "Noto Sans Tamil", "Noto Sans Arabic", "Noto Sans CJK JP", "Noto Sans CJK SC"';
+
 export const fontStack = (name: string) =>
-  FONT_STACKS[name] ?? `"${name}", "Segoe UI", system-ui, sans-serif`;
+  `${FONT_STACKS[name] ?? `"${name}", "Segoe UI", system-ui`}, ${COMPLEX_FALLBACK}, sans-serif`;

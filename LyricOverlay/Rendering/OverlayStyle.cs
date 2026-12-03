@@ -15,6 +15,9 @@ public sealed class OverlayStyle
     public string Font { get; set; } = "Segoe UI";
     public double TextScale { get; set; } = 1.0;
 
+    /// <summary>Interface language, or "auto" for system locale detection with an English fallback.</summary>
+    public string Language { get; set; } = Localization.Strings.Auto;
+
     /// <summary>Upcoming / unsung words.</summary>
     public string TextColor { get; set; } = "#A6FFFFFF";
 

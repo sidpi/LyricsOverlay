@@ -1,5 +1,6 @@
 import { DEMO_TRACK } from "../lib/lyrics";
 import { hexA } from "../lib/color";
+import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 /** A tight stack bulging through a lens: the centre line is largest and sharpest. */
@@ -26,8 +27,7 @@ export function FisheyeEngine({ frame, colors, font }: EngineProps) {
               style={{
                 fontSize: size,
                 fontWeight: 700,
-                letterSpacing: "-0.035em",
-                lineHeight: 1.2,
+                lineHeight: 1.7,
                 whiteSpace: "nowrap",
                 opacity: 1 - distance * 0.24,
                 filter: `blur(${distance * 1.8}px)`,
@@ -42,8 +42,11 @@ export function FisheyeEngine({ frame, colors, font }: EngineProps) {
                   ? wi <= frame.activeWord
                   : distance === 1 && wi <= frame.activeWord * 0.5;
                 return (
-                  <span
+                  <LyricWord
                     key={`${word.text}-${wi}`}
+                    text={word.text}
+                    active={active && lit}
+                    highlight={hexA(colors.highlight, 0.16)}
                     style={{
                       color: active
                         ? lit
@@ -53,9 +56,7 @@ export function FisheyeEngine({ frame, colors, font }: EngineProps) {
                       marginRight: "0.26em",
                       transition: "color 200ms ease",
                     }}
-                  >
-                    {word.text}
-                  </span>
+                  />
                 );
               })}
             </div>

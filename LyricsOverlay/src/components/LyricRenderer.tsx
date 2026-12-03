@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useLyricFrame, type LyricFrame } from "../lib/clock";
 import { argbToRgb } from "../lib/color";
 import { fontStack } from "../lib/styles";
+import { useFontsReady } from "../lib/fonts";
 import { useAppStore } from "../store/useAppStore";
 import { KineticEngine } from "../engines/KineticEngine";
 import { FisheyeEngine } from "../engines/FisheyeEngine";
@@ -56,6 +57,7 @@ export function LyricRenderer({
   const highlightColor = useAppStore((state) => state.overlay.highlightColor);
   const secondaryColor = useAppStore((state) => state.overlay.secondaryColor);
   const fontFamily = useAppStore((state) => state.overlay.font);
+  const ready = useFontsReady();
 
   const Engine = ENGINES[styleName] ?? KineticEngine;
   const liveFrame = useLyricFrame(60, !frame);
@@ -86,16 +88,18 @@ export function LyricRenderer({
     // Zero dead space: the engine lays out against the measured stage, not a scaled box.
     return (
       <div ref={hostRef} className={`relative h-full w-full overflow-hidden ${className}`}>
-        <Engine
-          frame={activeFrame}
-          colors={{
-            lyricText: argbToRgb(textColor),
-            highlight: argbToRgb(highlightColor),
-            secondaryText: argbToRgb(secondaryColor),
-          }}
-          font={fontStack(fontFamily)}
-          stage={{ width: box.w, height: box.h }}
-        />
+        {ready ? (
+          <Engine
+            frame={activeFrame}
+            colors={{
+              lyricText: argbToRgb(textColor),
+              highlight: argbToRgb(highlightColor),
+              secondaryText: argbToRgb(secondaryColor),
+            }}
+            font={fontStack(fontFamily)}
+            stage={{ width: box.w, height: box.h }}
+          />
+        ) : null}
       </div>
     );
   }
@@ -114,15 +118,17 @@ export function LyricRenderer({
           opacity: applied > 0 ? 1 : 0,
         }}
       >
-        <Engine
-          frame={activeFrame}
-          colors={{
-            lyricText: argbToRgb(textColor),
-            highlight: argbToRgb(highlightColor),
-            secondaryText: argbToRgb(secondaryColor),
-          }}
-          font={fontStack(fontFamily)}
-        />
+        {ready ? (
+          <Engine
+            frame={activeFrame}
+            colors={{
+              lyricText: argbToRgb(textColor),
+              highlight: argbToRgb(highlightColor),
+              secondaryText: argbToRgb(secondaryColor),
+            }}
+            font={fontStack(fontFamily)}
+          />
+        ) : null}
       </div>
     </div>
   );

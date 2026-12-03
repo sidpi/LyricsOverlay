@@ -1,4 +1,5 @@
 import { hexA } from "../lib/color";
+import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 const W = 1000;
@@ -91,25 +92,26 @@ export function BranchesEngine({ frame, colors, font }: EngineProps) {
                 filter={reached ? "url(#branch-glow)" : undefined}
                 style={{ transition: "r 220ms ease" }}
               />
-              <foreignObject x={x - 110} y={above ? labelY - 26 : labelY - 16} width={220} height={64}>
-                <div
+              <foreignObject
+                x={x - 110}
+                y={above ? labelY - 34 : labelY - 24}
+                width={220}
+                height={84}
+                style={{ overflow: "visible" }}
+              >
+                <LyricWord
+                  text={word.text}
+                  active={active}
+                  highlight={hexA(colors.highlight, 0.18)}
                   style={{
                     width: "100%",
                     textAlign: "center",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
                     fontSize: 26,
                     fontWeight: 600,
-                    letterSpacing: "-0.02em",
                     color: active ? "#fff" : reached ? hexA(colors.lyricText, 0.82) : hexA(colors.secondaryText, 0.55),
                     textShadow: active ? "0 0 30px rgba(255,255,255,0.45)" : "none",
-                    whiteSpace: "nowrap",
                   }}
-                >
-                  {word.text}
-                </div>
+                />
               </foreignObject>
             </g>
           );

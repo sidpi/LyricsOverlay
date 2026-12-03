@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using LyricOverlay.Localization;
 
 namespace LyricOverlay.Updates;
 
@@ -48,7 +49,11 @@ public partial class UpdatePanelView : UserControl
         CloseButton.Click += (_, _) => Dismiss();
 
         Render(animate: false, force: true);
+        Strings.Changed += OnLanguageChanged;
+        Unloaded += (_, _) => Strings.Changed -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged() => Render(animate: false, force: true);
 
     /// <summary>The panel should close (dismiss button, Escape, or the automatic up-to-date hold).</summary>
     public event EventHandler? CloseRequested;
@@ -93,23 +98,23 @@ public partial class UpdatePanelView : UserControl
 
         Title.Text = phase switch
         {
-            UpdatePhase.Checking => "Checking for updates",
-            UpdatePhase.UpToDate => "You're up to date",
-            UpdatePhase.Available => $"Version {info?.Version ?? ""} is available",
-            UpdatePhase.Downloading => "Downloading update",
-            UpdatePhase.Installing => "Installing update",
-            UpdatePhase.Restarting => "Restarting",
-            UpdatePhase.Error => "Update failed",
-            _ => "Software update",
+            UpdatePhase.Checking => Strings.T("update.title.checking"),
+            UpdatePhase.UpToDate => Strings.T("update.title.upToDate"),
+            UpdatePhase.Available => Strings.Format("update.title.available", info?.Version ?? ""),
+            UpdatePhase.Downloading => Strings.T("update.title.downloading"),
+            UpdatePhase.Installing => Strings.T("update.title.installing"),
+            UpdatePhase.Restarting => Strings.T("update.title.restarting"),
+            UpdatePhase.Error => Strings.T("update.title.error"),
+            _ => Strings.T("update.title.idle"),
         };
 
         var subtitle = phase switch
         {
-            UpdatePhase.Checking => "github.com/sidpi/LyricsOverlay · latest release",
-            UpdatePhase.Available => $"v{controller.CurrentVersion} installed",
-            UpdatePhase.Downloading => "Signed NSIS installer",
-            UpdatePhase.Installing => "Verifying signature",
-            UpdatePhase.UpToDate => "No newer release was published",
+            UpdatePhase.Checking => Strings.T("update.sub.checking"),
+            UpdatePhase.Available => Strings.Format("update.sub.available", controller.CurrentVersion),
+            UpdatePhase.Downloading => Strings.T("update.sub.downloading"),
+            UpdatePhase.Installing => Strings.T("update.sub.installing"),
+            UpdatePhase.UpToDate => Strings.T("update.sub.upToDate"),
             _ => null,
         };
         Subtitle.Text = subtitle ?? string.Empty;
@@ -145,8 +150,8 @@ public partial class UpdatePanelView : UserControl
         {
             case UpdatePhase.UpToDate:
                 UpToDateText.Text = controller.CurrentVersion.Length > 0
-                    ? $"You're on the latest version (v{controller.CurrentVersion})"
-                    : "You're on the latest version";
+                    ? Strings.Format("update.latest", controller.CurrentVersion)
+                    : Strings.T("update.latestNoVersion");
                 break;
 
             case UpdatePhase.Downloading:
@@ -163,12 +168,12 @@ public partial class UpdatePanelView : UserControl
 
             case UpdatePhase.Restarting:
                 RestartingText.Text = info is null
-                    ? "LyricsOverlay reopens on the new build in a moment."
-                    : $"LyricsOverlay reopens on v{info.Version} in a moment.";
+                    ? Strings.T("update.reopenNoVersion")
+                    : Strings.Format("update.reopen", info.Version);
                 break;
 
             case UpdatePhase.Error:
-                ErrorText.Text = controller.ErrorMessage ?? "Something went wrong.";
+                ErrorText.Text = controller.ErrorMessage ?? Strings.T("update.wrong");
                 var hint = Hint(controller.ErrorKind);
                 ErrorHint.Text = hint ?? string.Empty;
                 ErrorHint.Visibility = string.IsNullOrEmpty(hint) ? Visibility.Collapsed : Visibility.Visible;
@@ -176,16 +181,15 @@ public partial class UpdatePanelView : UserControl
         }
     }
 
-    private const string DefaultNotes = "No release notes were published for this build.";
+    private static string DefaultNotes => Strings.T("update.noNotes");
 
     private static string? Hint(UpdateErrorKind? kind) => kind switch
     {
-        UpdateErrorKind.Offline => "LyricsOverlay keeps running while you're offline.",
-        UpdateErrorKind.NotFound =>
-            "The release needs a LyricsOverlay-Setup-*.exe asset published for Windows.",
-        UpdateErrorKind.Network => "Nothing was installed — retrying starts a fresh download.",
-        UpdateErrorKind.Verification => "Only installers that match the published checksum are accepted.",
-        UpdateErrorKind.Install => "You can also run the downloaded setup file manually.",
+        UpdateErrorKind.Offline => Strings.T("update.hint.offline"),
+        UpdateErrorKind.NotFound => Strings.T("update.hint.notFound"),
+        UpdateErrorKind.Network => Strings.T("update.hint.network"),
+        UpdateErrorKind.Verification => Strings.T("update.hint.verification"),
+        UpdateErrorKind.Install => Strings.T("update.hint.install"),
         _ => null,
     };
 

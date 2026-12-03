@@ -1,5 +1,6 @@
 import { DEMO_TRACK } from "../lib/lyrics";
 import { hexA } from "../lib/color";
+import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 /** Clean vertical stack: the active line is sharp, its neighbours blur away. */
@@ -24,8 +25,7 @@ export function NativeDesignEngine({ frame, colors, font }: EngineProps) {
               style={{
                 fontSize: active ? 46 : 32,
                 fontWeight: active ? 600 : 500,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.24,
+                lineHeight: 1.7,
                 whiteSpace: "nowrap",
                 opacity: active ? 1 : 0.24,
                 filter: active ? "none" : "blur(7px)",
@@ -37,8 +37,11 @@ export function NativeDesignEngine({ frame, colors, font }: EngineProps) {
               {line.words.map((word, wi) => {
                 const lit = active && wi <= frame.activeWord;
                 return (
-                  <span
+                  <LyricWord
                     key={`${word.text}-${wi}`}
+                    text={word.text}
+                    active={active && lit}
+                    highlight={hexA(colors.highlight, 0.16)}
                     style={{
                       color: active
                         ? lit
@@ -48,9 +51,7 @@ export function NativeDesignEngine({ frame, colors, font }: EngineProps) {
                       marginRight: "0.24em",
                       transition: "color 260ms ease",
                     }}
-                  >
-                    {word.text}
-                  </span>
+                  />
                 );
               })}
             </div>
