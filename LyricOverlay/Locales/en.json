@@ -104,5 +104,17 @@
   "studio.lyricText": "Lyric text",
   "studio.highlight": "Highlight",
   "studio.secondary": "Secondary text",
-  "studio.resetColors": "Reset colors"
+  "studio.resetColors": "Reset colors",
+  "studio.tab.language": "Language",
+  "studio.updates": "Updates",
+  "studio.update.current": "Current version",
+  "studio.update.check": "Check for updates",
+  "studio.update.checking": "Checking…",
+  "studio.update.upToDate": "Up to date",
+  "studio.update.available": "Update available (v{0})",
+  "studio.update.failed": "Check failed",
+  "studio.update.retry": "Retry",
+  "studio.update.updateNow": "Update now",
+  "studio.update.auto": "Auto-check on startup",
+  "studio.update.dismiss": "Dismiss"
 }

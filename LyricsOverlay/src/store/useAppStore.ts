@@ -3,7 +3,13 @@ import enStrings from "../../../LyricOverlay/Locales/en.json";
 import { invokeCommand, listenEvent } from "../lib/bridge";
 import { FALLBACK_FONTS, FALLBACK_STYLES, type StyleOption } from "../lib/styles";
 
-export type InspectorView = "size" | "font" | "screen" | "aesthetics";
+export type InspectorView = "size" | "font" | "screen" | "aesthetics" | "language";
+
+export interface UpdateNotice {
+  version: string;
+  url: string;
+  notes: string;
+}
 
 /** Exactly what the overlay reports over its control pipe. */
 export interface OverlayState {
@@ -93,6 +99,9 @@ export const FALLBACK_STATE: OverlayState = {
 interface AppStore {
   overlay: OverlayState;
   inspector: InspectorView | null;
+  updateNotice: UpdateNotice | null;
+  setUpdateNotice: (notice: UpdateNotice | null) => void;
+  dismissUpdateNotice: () => void;
   refresh: () => Promise<void>;
   apply: (patch: OverlayPatch) => void;
   launch: () => Promise<void>;
@@ -131,6 +140,9 @@ const mergeRemote = (remote: Partial<OverlayState> | null, fromApply = false) =>
 export const useAppStore = create<AppStore>((set, get) => ({
   overlay: FALLBACK_STATE,
   inspector: null,
+  updateNotice: null,
+  setUpdateNotice: (notice) => set({ updateNotice: notice }),
+  dismissUpdateNotice: () => set({ updateNotice: null }),
 
   refresh: async () => {
     const remote = await invokeCommand<Partial<OverlayState>>("overlay_state");

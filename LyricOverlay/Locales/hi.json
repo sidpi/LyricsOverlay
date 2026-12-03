@@ -104,5 +104,17 @@
   "studio.lyricText": "बोल का रंग",
   "studio.highlight": "हाइलाइट",
   "studio.secondary": "द्वितीयक टेक्स्ट",
-  "studio.resetColors": "रंग रीसेट करें"
+  "studio.resetColors": "रंग रीसेट करें",
+  "studio.tab.language": "भाषा",
+  "studio.updates": "अपडेट",
+  "studio.update.current": "वर्तमान संस्करण",
+  "studio.update.check": "अपडेट जाँचें",
+  "studio.update.checking": "जाँच हो रही है…",
+  "studio.update.upToDate": "नवीनतम संस्करण",
+  "studio.update.available": "अपडेट उपलब्ध (v{0})",
+  "studio.update.failed": "जाँच विफल",
+  "studio.update.retry": "पुनः प्रयास",
+  "studio.update.updateNow": "अभी अपडेट करें",
+  "studio.update.auto": "स्टार्टअप पर स्वतः जाँच",
+  "studio.update.dismiss": "हटाएँ"
 }

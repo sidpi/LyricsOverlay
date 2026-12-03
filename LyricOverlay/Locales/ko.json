@@ -104,5 +104,17 @@
   "studio.lyricText": "가사 글자",
   "studio.highlight": "강조",
   "studio.secondary": "보조 글자",
-  "studio.resetColors": "색상 초기화"
+  "studio.resetColors": "색상 초기화",
+  "studio.tab.language": "언어",
+  "studio.updates": "업데이트",
+  "studio.update.current": "현재 버전",
+  "studio.update.check": "업데이트 확인",
+  "studio.update.checking": "확인 중…",
+  "studio.update.upToDate": "최신 버전입니다",
+  "studio.update.available": "업데이트 사용 가능 (v{0})",
+  "studio.update.failed": "확인 실패",
+  "studio.update.retry": "다시 시도",
+  "studio.update.updateNow": "지금 업데이트",
+  "studio.update.auto": "시작 시 자동 확인",
+  "studio.update.dismiss": "닫기"
 }

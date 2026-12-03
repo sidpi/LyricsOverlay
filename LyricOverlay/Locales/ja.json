@@ -104,5 +104,17 @@
   "studio.lyricText": "歌詞の文字",
   "studio.highlight": "ハイライト",
   "studio.secondary": "補助テキスト",
-  "studio.resetColors": "色をリセット"
+  "studio.resetColors": "色をリセット",
+  "studio.tab.language": "言語",
+  "studio.updates": "更新",
+  "studio.update.current": "現在のバージョン",
+  "studio.update.check": "更新を確認",
+  "studio.update.checking": "確認中…",
+  "studio.update.upToDate": "最新バージョンです",
+  "studio.update.available": "更新があります (v{0})",
+  "studio.update.failed": "確認に失敗しました",
+  "studio.update.retry": "再試行",
+  "studio.update.updateNow": "今すぐ更新",
+  "studio.update.auto": "起動時に自動確認",
+  "studio.update.dismiss": "閉じる"
 }

@@ -9,6 +9,7 @@ const TABS: { id: InspectorView; key: string }[] = [
   { id: "font", key: "studio.tab.font" },
   { id: "screen", key: "studio.tab.screen" },
   { id: "aesthetics", key: "studio.tab.aesthetics" },
+  { id: "language", key: "studio.tab.language" },
 ];
 
 function Tip({ label, children }: { label: string; children: ReactNode }) {
@@ -31,6 +32,7 @@ export function TopBar() {
   const overlay = useAppStore((state) => state.overlay);
   const launch = useAppStore((state) => state.launch);
   const refresh = useAppStore((state) => state.refresh);
+  const updateNotice = useAppStore((state) => state.updateNotice);
   const t = useT();
 
   // Hosted inside LyricOverlay itself: there is no separate app to launch.
@@ -80,6 +82,12 @@ export function TopBar() {
                   />
                 ) : null}
                 <span className="relative">{t(tab.key)}</span>
+                {tab.id === "screen" && updateNotice ? (
+                  <span
+                    className="absolute right-[6px] top-[5px] h-[6px] w-[6px] rounded-full"
+                    style={{ background: "#EA7B24", boxShadow: "0 0 8px rgba(234,123,36,0.9)" }}
+                  />
+                ) : null}
               </button>
             );
           })}

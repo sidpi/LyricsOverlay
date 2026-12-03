@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { RotateCcw } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { Check, RefreshCw, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { argbToRgb, withArgbAlpha } from "../lib/color";
 import { fontStack } from "../lib/styles";
+import { APP_VERSION, checkForUpdates, type ReleaseInfo } from "../lib/updater";
 import { useAppStore, useT, type InspectorView } from "../store/useAppStore";
 
 function Toggle({
@@ -131,8 +132,154 @@ function FontView() {
   );
 }
 
+function LanguageView() {
+  const language = useAppStore((state) => state.overlay.language);
+  const languages = useAppStore((state) => state.overlay.languages);
+  const apply = useAppStore((state) => state.apply);
+  const t = useT();
+
+  return (
+    <div>
+      <p className="ui-label mb-2">{t("studio.language")}</p>
+      <p className="mb-3 whitespace-normal text-[10.5px] leading-tight text-white/36">
+        {t("studio.languageHint")}
+      </p>
+      <div className="grid grid-cols-1 gap-[3px]">
+        {languages.map((option) => {
+          const active = option.code === language;
+          return (
+            <button
+              key={option.code}
+              onClick={() => apply({ language: option.code })}
+              aria-pressed={active}
+              className={`flex w-full items-center justify-between rounded-[9px] px-2.5 py-[9px] text-left text-[13.5px] transition-colors duration-150 ${
+                active ? "bg-white/10 text-white" : "text-white/68 hover:bg-white/[0.05]"
+              }`}
+            >
+              <span className="whitespace-nowrap">{option.name}</span>
+              {active ? <Check size={14} strokeWidth={2.4} style={{ color: "#EA7B24" }} /> : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const timingButton =
   "flex h-6 w-6 items-center justify-center rounded-[7px] bg-white/[0.07] text-[13px] leading-none text-white/70 transition-colors hover:bg-white/15 hover:text-white";
+
+type UpdateState = "idle" | "checking" | "upToDate" | "available" | "failed";
+
+let autoCheckStarted = false;
+
+function UpdatesView() {
+  const t = useT();
+  const setNotice = useAppStore((state) => state.setUpdateNotice);
+  const dismissNotice = useAppStore((state) => state.dismissUpdateNotice);
+  const [auto, setAuto] = useState(() =>
+    typeof localStorage === "undefined" ? true : localStorage.getItem("lyricoverlay.autoCheck") !== "false",
+  );
+  const [state, setState] = useState<UpdateState>("idle");
+  const [info, setInfo] = useState<ReleaseInfo | null>(null);
+
+  const run = async (silent = false) => {
+    if (!silent) setState("checking");
+    const result = await checkForUpdates();
+    if (result.state === "available") {
+      setInfo(result.info);
+      setState("available");
+      if (!silent) setNotice(result.info);
+    } else if (result.state === "upToDate") {
+      setState("upToDate");
+      setNotice(null);
+    } else {
+      setState("failed");
+    }
+  };
+
+  useEffect(() => {
+    if (auto && !autoCheckStarted) {
+      autoCheckStarted = true;
+      void run(true);
+    }
+  }, []);
+
+  const toggleAuto = (value: boolean) => {
+    setAuto(value);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("lyricoverlay.autoCheck", String(value));
+    }
+    if (value) void run(true);
+  };
+
+  return (
+    <div className="mt-3 border-t border-white/[0.08] pt-3">
+      <p className="ui-label mb-2">{t("studio.updates")}</p>
+      <div className="rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-white/65">
+            {t("studio.update.current")} <span className="tabular-nums text-white/40">v{APP_VERSION}</span>
+          </span>
+          <button
+            onClick={() => void run()}
+            disabled={state === "checking"}
+            className="flex shrink-0 items-center gap-1.5 rounded-[7px] bg-white/[0.07] px-2 py-[5px] text-[10.5px] font-medium text-white/70 transition-colors hover:bg-white/12 disabled:opacity-50"
+          >
+            <RefreshCw size={11} className={state === "checking" ? "animate-spin" : ""} />
+            {t(state === "checking" ? "studio.update.checking" : "studio.update.check")}
+          </button>
+        </div>
+
+        <Row title={t("studio.update.auto")}>
+          <Toggle on={auto} onChange={toggleAuto} />
+        </Row>
+
+        {state === "upToDate" ? (
+          <p className="mt-1 text-[10.5px] text-white/45">{t("studio.update.upToDate")}</p>
+        ) : null}
+
+        {state === "available" && info ? (
+          <div className="mt-1">
+            <p className="text-[11.5px] font-medium" style={{ color: "#F5A35C" }}>
+              {t("studio.update.available").replace("{0}", info.version)}
+            </p>
+            <p className="mt-1 line-clamp-2 text-[10.5px] leading-tight text-white/45">
+              {info.notes.replace(/\s+/g, " ").trim() || t("update.noNotes")}
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                onClick={() => window.open(info.url, "_blank", "noopener,noreferrer")}
+                className="rounded-[7px] px-2.5 py-[6px] text-[10.5px] font-semibold transition-opacity hover:opacity-85"
+                style={{ background: "rgba(234,123,36,0.18)", color: "#F5A35C" }}
+              >
+                {t("studio.update.updateNow")}
+              </button>
+              <button
+                onClick={dismissNotice}
+                className="text-[10.5px] text-white/45 transition-colors hover:text-white"
+              >
+                {t("studio.update.dismiss")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {state === "failed" ? (
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <p className="text-[10.5px] text-white/45">{t("studio.update.failed")}</p>
+            <button
+              onClick={() => void run()}
+              className="text-[10.5px] font-medium text-white/65 transition-colors hover:text-white"
+            >
+              {t("studio.update.retry")}
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 function ScreenView() {
   const overlay = useAppStore((state) => state.overlay);
@@ -208,27 +355,6 @@ function ScreenView() {
 
       <div className="my-3 h-px w-full bg-white/[0.09]" />
 
-      <p className="ui-label mb-2">{t("studio.language")}</p>
-      <p className="mb-2 text-[10.5px] leading-tight text-white/36">{t("studio.languageHint")}</p>
-      <div className="flex gap-1 rounded-[9px] bg-white/[0.04] p-1">
-        {overlay.languages.map((language) => {
-          const active = overlay.language === language.code;
-          return (
-            <button
-              key={language.code}
-              onClick={() => apply({ language: language.code })}
-              className={`flex-1 rounded-[7px] py-[6px] text-[11.5px] font-medium transition-colors ${
-                active ? "bg-white/12 text-white" : "text-white/45 hover:text-white/75"
-              }`}
-            >
-              {language.name}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="my-3 h-px w-full bg-white/[0.09]" />
-
       <p className="ui-label mb-2">{t("studio.lyricsSource")}</p>
       <div className="flex gap-1 rounded-[9px] bg-white/[0.04] p-1">
         {["lrc.red", "lrclib"].map((provider) => {
@@ -246,6 +372,8 @@ function ScreenView() {
           );
         })}
       </div>
+
+      <UpdatesView />
     </div>
   );
 }
@@ -357,6 +485,7 @@ export function InspectorCard() {
           {shown === "font" ? <FontView /> : null}
           {shown === "screen" ? <ScreenView /> : null}
           {shown === "aesthetics" ? <AestheticsView /> : null}
+          {shown === "language" ? <LanguageView /> : null}
         </motion.div>
       </AnimatePresence>
 
