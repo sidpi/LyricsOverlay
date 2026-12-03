@@ -15,13 +15,17 @@ dist/
 # Local portable NSIS installation (kept on this machine, never published)
 LyricOverlay/tools/nsis/
 
+# Local-only captures and cloud session files (never uploaded)
+.render/
+.cloud/
+.cloud-attachments/
+
 # Editor and tool caches
 .vs/
 .vscode/
 .idea/
 *.user
 *.suo
-.cloud-attachments/
 .freebuff/
 Thumbs.db
 Desktop.ini
