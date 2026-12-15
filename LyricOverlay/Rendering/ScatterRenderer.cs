@@ -162,12 +162,13 @@ internal static class ScatterRenderer
                 if (state == 2)
                 {
                     DrawBadge(canvas, typeface, text, placed.Size, center, placed.Rotation, scale,
-                        wordAlpha, style.Glow ? style.GlowTint : SKColors.Transparent);
+                        wordAlpha, style.Glow ? style.GlowTint : SKColors.Transparent,
+                        style, lineIndex, i);
                 }
                 else
                 {
                     DrawPlain(canvas, typeface, text, placed.Size, center, placed.Rotation, scale,
-                        wordAlpha);
+                        wordAlpha, style, lineIndex, i);
                 }
             }
         }
@@ -518,7 +519,8 @@ internal static class ScatterRenderer
     }
 
     private static void DrawPlain(SKCanvas canvas, SKTypeface typeface, string text, float size,
-        SKPoint center, float rotation, float scale, float alpha)
+        SKPoint center, float rotation, float scale, float alpha,
+        OverlayStyle? style = null, int lineIndex = 0, int wordIndex = 0)
     {
         var font = RenderCache.Font(typeface, size);
         using var paint = new SKPaint { IsAntialias = true, Color = WithAlpha(OffWhite, alpha) };
@@ -529,14 +531,21 @@ internal static class ScatterRenderer
         canvas.RotateDegrees(rotation);
         canvas.Scale(scale, scale);
         // Align by the shaped ink box, not the advance width: Devanagari bearings skew the advance.
-        TextShaping.Draw(canvas, text, -ink.Width / 2f, -(ink.Top + ink.Bottom) / 2f,
+        var baseline = -(ink.Top + ink.Bottom) / 2f;
+        TextShaping.Draw(canvas, text, -ink.Width / 2f, baseline,
             SKTextAlign.Left, font, paint);
+        if (style is not null)
+        {
+            SemanticEmoji.DrawSuperscribed(canvas, style, text, lineIndex, wordIndex,
+                ink.Width / 2f, baseline, size, alpha);
+        }
         canvas.Restore();
     }
 
     /// <summary>Inverted cutout: a crisp light block with dark type, used for the stressed word.</summary>
     private static void DrawBadge(SKCanvas canvas, SKTypeface typeface, string text, float size,
-        SKPoint center, float rotation, float scale, float alpha, SKColor glow)
+        SKPoint center, float rotation, float scale, float alpha, SKColor glow,
+        OverlayStyle? style = null, int lineIndex = 0, int wordIndex = 0)
     {
         var font = RenderCache.Font(typeface, size);
         var ink = TextShaping.InkBounds(text, font);
@@ -571,8 +580,14 @@ internal static class ScatterRenderer
         canvas.DrawRect(new SKRect(-boxWidth / 2f, -boxHeight / 2f, boxWidth / 2f, boxHeight / 2f), badge);
 
         using var inkPaint = new SKPaint { IsAntialias = true, Color = WithAlpha(BadgeText, alpha) };
-        TextShaping.Draw(canvas, text, -textWidth / 2f, -(ink.Top + ink.Bottom) / 2f,
+        var baseline = -(ink.Top + ink.Bottom) / 2f;
+        TextShaping.Draw(canvas, text, -textWidth / 2f, baseline,
             SKTextAlign.Left, font, inkPaint);
+        if (style is not null)
+        {
+            SemanticEmoji.DrawSuperscribed(canvas, style, text, lineIndex, wordIndex,
+                textWidth / 2f, baseline, size, alpha);
+        }
         canvas.Restore();
     }
 

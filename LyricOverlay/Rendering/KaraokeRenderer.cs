@@ -61,7 +61,7 @@ internal static class KaraokeRenderer
     /// <summary>Draws the active line with a per-word karaoke fill.</summary>
     public static void DrawKaraokeLine(SKCanvas canvas, OverlayStyle style, SKTypeface typeface,
         IReadOnlyList<TimedWord> words, double positionMs, float width, float centerY,
-        float enterProgress, float alpha, bool playing, bool compact = false)
+        float enterProgress, float alpha, bool playing, bool compact = false, int lineIndex = 0)
     {
         if (words.Count == 0)
         {
@@ -213,6 +213,9 @@ internal static class KaraokeRenderer
                     canvas.Restore();
                 }
             }
+
+            var wordAlpha = lineAlpha * MathF.Max(baseAlpha, fill * 0.96f);
+            SemanticEmoji.DrawSuperscribed(canvas, style, word.Text, lineIndex, i, left + wordWidth, baseline, size, wordAlpha);
 
             canvas.Restore();
             var gap = rtl
