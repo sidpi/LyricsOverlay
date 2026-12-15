@@ -159,7 +159,7 @@ export const SEMANTIC_EMOJI: Record<string, string> = {
   baby: "👶",
 };
 
-const THRESHOLDS: Record<EmojiDensity, number> = { low: 0.18, medium: 0.38, high: 0.65 };
+const THRESHOLDS: Record<EmojiDensity, number> = { low: 0.25, medium: 0.5, high: 1.0 };
 
 /** Lowercase, trim, and drop non-letter/digit edges while keeping internal apostrophes. */
 export const normalizeWord = (word: string): string =>
