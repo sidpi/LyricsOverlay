@@ -1,4 +1,5 @@
 import { hexA } from "../lib/color";
+import { emojiForWord } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
@@ -11,7 +12,7 @@ const seeded = (i: number) => {
 };
 
 /** Connected glowing star nodes, each carrying one word of the line. */
-export function ConstellationEngine({ frame, colors, font }: EngineProps) {
+export function ConstellationEngine({ frame, colors, font, emojiSettings }: EngineProps) {
   const words = frame.line.words;
   const n = Math.max(1, words.length);
 
@@ -87,6 +88,9 @@ export function ConstellationEngine({ frame, colors, font }: EngineProps) {
           const active = i === frame.activeWord;
           const dx = Math.cos(node.angle) * 34;
           const dy = Math.sin(node.angle) * 24;
+          const emoji = emojiSettings?.enabled
+            ? emojiForWord(node.word.text, frame.lineIndex, i, emojiSettings.density)
+            : null;
           return (
             <g key={`node-${i}`}>
               {active ? <circle cx={node.x} cy={node.y} r={54} fill="url(#star-halo)" opacity={0.65} /> : null}
@@ -107,6 +111,7 @@ export function ConstellationEngine({ frame, colors, font }: EngineProps) {
                 <LyricWord
                   text={node.word.text}
                   active={active}
+                  emoji={emoji}
                   highlight={hexA(colors.highlight, 0.18)}
                   style={{
                     width: "100%",

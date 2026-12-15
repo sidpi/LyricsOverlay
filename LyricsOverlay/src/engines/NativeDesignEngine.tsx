@@ -1,10 +1,11 @@
 import { DEMO_TRACK } from "../lib/lyrics";
 import { hexA } from "../lib/color";
+import { emojiForWord } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 /** Clean vertical stack: the active line is sharp, its neighbours blur away. */
-export function NativeDesignEngine({ frame, colors, font }: EngineProps) {
+export function NativeDesignEngine({ frame, colors, font, emojiSettings }: EngineProps) {
   const total = DEMO_TRACK.lines.length;
   const rows = [-1, 0, 1].map((delta) => ({
     delta,
@@ -36,11 +37,16 @@ export function NativeDesignEngine({ frame, colors, font }: EngineProps) {
             >
               {line.words.map((word, wi) => {
                 const lit = active && wi <= frame.activeWord;
+                const emoji =
+                  active && emojiSettings?.enabled
+                    ? emojiForWord(word.text, frame.lineIndex, wi, emojiSettings.density)
+                    : null;
                 return (
                   <LyricWord
                     key={`${word.text}-${wi}`}
                     text={word.text}
                     active={active && lit}
+                    emoji={emoji}
                     highlight={hexA(colors.highlight, 0.16)}
                     style={{
                       color: active

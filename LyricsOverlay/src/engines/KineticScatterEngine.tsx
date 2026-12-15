@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { hexA } from "../lib/color";
+import { emojiForWord } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import { useAppStore } from "../store/useAppStore";
 import type { EngineProps } from "./types";
@@ -213,7 +214,7 @@ const layout = (
 };
 
 /** Kinetic Scatter: full-viewport word collage, the current word cut out in white. */
-export function KineticScatterEngine({ frame, colors, font, stage }: EngineProps) {
+export function KineticScatterEngine({ frame, colors, font, stage, emojiSettings }: EngineProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stageWidth = stage?.width ?? 0;
   const stageHeight = stage?.height ?? 0;
@@ -280,6 +281,9 @@ export function KineticScatterEngine({ frame, colors, font, stage }: EngineProps
             const sung = i <= frame.activeWord && word.start <= frame.time;
             const active = i === frame.activeWord;
             const opacity = active ? 1 : sung ? 0.88 : 0.4;
+            const emoji = emojiSettings?.enabled
+              ? emojiForWord(word.text, frame.lineIndex, i, emojiSettings.density)
+              : null;
 
             return (
               <div
@@ -302,6 +306,7 @@ export function KineticScatterEngine({ frame, colors, font, stage }: EngineProps
                     <LyricWord
                       text={word.text}
                       active={active}
+                      emoji={emoji}
                       highlight="#FFFFFF"
                       style={{
                         fontSize: slot.size,

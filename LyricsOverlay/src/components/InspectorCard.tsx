@@ -421,6 +421,42 @@ function AestheticsView() {
         <Toggle on={overlay.matchArtwork} onChange={(value) => apply({ matchArtwork: value })} />
       </Row>
 
+      <Row title={t("studio.semanticEmojis")} subtitle={t("studio.semanticEmojisHint")}>
+        <Toggle
+          on={overlay.semanticEmojis}
+          onChange={(value) => apply({ semanticEmojis: value })}
+        />
+      </Row>
+
+      {overlay.semanticEmojis ? (
+        <>
+          <p className="ui-label mb-2">{t("studio.emojiDensity")}</p>
+          <div className="flex gap-1 rounded-[9px] bg-white/[0.04] p-1">
+            {[
+              { id: "low", label: t("studio.emojiDensityLow") },
+              { id: "medium", label: t("studio.emojiDensityMedium") },
+              { id: "high", label: t("studio.emojiDensityHigh") },
+            ].map((option) => {
+              const active = overlay.emojiDensity === option.id;
+              return (
+                <button
+                  key={option.id}
+                  onClick={() => apply({ emojiDensity: option.id })}
+                  className={`flex-1 rounded-[7px] py-[6px] text-[11.5px] font-medium transition-colors ${
+                    active ? "bg-white/12 text-white" : "text-white/45 hover:text-white/75"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-[6px] text-[10.5px] leading-tight text-white/36">
+            {t("studio.emojiDensityHint")}
+          </p>
+        </>
+      ) : null}
+
       <div className="my-2 h-px w-full bg-white/[0.09]" />
 
       <ColorRow

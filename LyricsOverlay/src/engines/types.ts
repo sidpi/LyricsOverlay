@@ -1,4 +1,5 @@
 import type { LyricFrame } from "../lib/clock";
+import type { EmojiDensity } from "../lib/emoji";
 
 export interface EngineColors {
   lyricText: string;
@@ -13,6 +14,7 @@ export interface EngineProps {
   font: string;
   /** Live size of the stage in CSS pixels, for engines that lay out over the viewport. */
   stage?: { width: number; height: number };
+  emojiSettings?: { enabled: boolean; density: EmojiDensity };
 }
 
 export type EngineComponent = (props: EngineProps) => React.JSX.Element;
