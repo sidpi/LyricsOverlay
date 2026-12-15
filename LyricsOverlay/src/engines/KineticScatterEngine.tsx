@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { hexA } from "../lib/color";
-import { emojiForWord } from "../lib/emoji";
+import { resolveLineEmojis } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import { useAppStore } from "../store/useAppStore";
 import type { EngineProps } from "./types";
@@ -242,6 +242,12 @@ export function KineticScatterEngine({ frame, colors, font, stage, emojiSettings
 
   const scalePercent = Math.round(useAppStore((state) => state.overlay.textScale) * 100);
   const words = frame.line.words;
+  const lineEmojis = resolveLineEmojis(
+    frame.line.words.map((word) => word.text),
+    frame.lineIndex,
+    emojiSettings?.density ?? "medium",
+    emojiSettings?.enabled ?? false,
+  );
   const slots = layout(
     words.map((word) => word.text),
     box.w,
@@ -281,10 +287,6 @@ export function KineticScatterEngine({ frame, colors, font, stage, emojiSettings
             const sung = i <= frame.activeWord && word.start <= frame.time;
             const active = i === frame.activeWord;
             const opacity = active ? 1 : sung ? 0.88 : 0.4;
-            const emoji = emojiSettings?.enabled
-              ? emojiForWord(word.text, frame.lineIndex, i, emojiSettings.density)
-              : null;
-
             return (
               <div
                 key={`${frame.lineIndex}-${i}`}
@@ -306,7 +308,7 @@ export function KineticScatterEngine({ frame, colors, font, stage, emojiSettings
                     <LyricWord
                       text={word.text}
                       active={active}
-                      emoji={emoji}
+                      emoji={lineEmojis[i]}
                       highlight="#FFFFFF"
                       style={{
                         fontSize: slot.size,

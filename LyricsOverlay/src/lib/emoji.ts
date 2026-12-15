@@ -157,6 +157,113 @@ export const SEMANTIC_EMOJI: Record<string, string> = {
   water: "💧",
   drink: "🥤",
   baby: "👶",
+  unstoppable: "🚀",
+  soulmate: "💞",
+};
+
+export const PHRASE_EMOJI: Record<string, string> = {
+  "in love with": "🥰",
+  "fall in love": "💘",
+  "falling in love": "💘",
+  "first kiss": "💋",
+  "true love": "💞",
+  "my heart beats": "💓",
+  "heart beats": "💓",
+  "soul mate": "💞",
+  "hold my hand": "🤝",
+  "my everything": "💖",
+  "broken heart": "💔",
+  "my heart broke": "💔",
+  "torn apart": "💔",
+  "love is gone": "🥀",
+  "no more us": "🥀",
+  "last goodbye": "👋",
+  "say goodbye": "👋",
+  "i miss you": "😔",
+  "miss you": "😔",
+  "without you": "🥺",
+  "better days": "🌅",
+  "light at the end": "🌟",
+  "fresh start": "🌱",
+  "new beginning": "🌱",
+  "never give up": "💪",
+  "wish upon a star": "🌠",
+  "brighter days": "☀️",
+  "after the rain": "🌈",
+  "all alone": "😔",
+  "on my own": "🚶",
+  "all by myself": "🚶",
+  "by myself": "🚶",
+  "empty room": "🏚️",
+  "empty house": "🏚️",
+  "out in the cold": "🥶",
+  "talk to myself": "🗣️",
+  "shadows on the wall": "🌑",
+  "no one there": "🫥",
+  "raise a glass": "🥂",
+  "cheers to": "🥂",
+  "let's dance": "💃",
+  "dance all night": "🪩",
+  "happy birthday": "🎂",
+  "best day ever": "🎉",
+  "pop the champagne": "🍾",
+  "we made it": "🏆",
+  "good times": "🎉",
+  "hands up": "🙌",
+  "back in the day": "📼",
+  "old times": "🕰️",
+  "remember when": "💭",
+  "childhood days": "🧸",
+  "yellow heart": "💛",
+  "blue heart": "💙",
+  "green heart": "💚",
+  "purple heart": "💜",
+  "pink heart": "💗",
+  "black heart": "🖤",
+  "white heart": "🤍",
+  "red heart": "❤️",
+  "orange heart": "🧡",
+  "brown heart": "🤎",
+  "stand tall": "💪",
+  "stay strong": "💪",
+  "can't break me": "🛡️",
+  "never back down": "🦁",
+  "rise up": "🦅",
+  "face the storm": "⛈️",
+  "fight for it": "🥊",
+  "warrior heart": "⚔️",
+  "power within": "⚡",
+  "ocean waves": "🌊",
+  "calm sea": "🏖️",
+  "golden sunset": "🌇",
+  "morning light": "🌅",
+  "starry night": "🌌",
+  "full moon": "🌕",
+  "cherry blossom": "🌸",
+  "autumn leaves": "🍂",
+  "spring flowers": "🌷",
+  "gentle rain": "🌦️",
+  "deep forest": "🌲",
+  "wild flowers": "🌼",
+  "set me free": "🕊️",
+  "spread my wings": "🦅",
+  "open road": "🛣️",
+  "no chains": "🔓",
+  "break free": "🔓",
+  "wild and free": "🐎",
+  "on the road": "🚗",
+  "far away": "✈️",
+  "wide open sky": "🌤️",
+  "inner peace": "🧘",
+  "at peace": "🕊️",
+  "peace of mind": "🕊️",
+  "quiet night": "🌃",
+  "breathe in": "🌬️",
+  "slow down": "🍃",
+  "let it go": "🍃",
+  "soft rain": "🌧️",
+  "calm down": "🌿",
+  "heart on fire": "❤️‍🔥",
 };
 
 const THRESHOLDS: Record<EmojiDensity, number> = { low: 0.25, medium: 0.5, high: 1.0 };
@@ -232,4 +339,78 @@ export const emojiForWord = (
   const hash = fnv1a(`${lineIndex}:${wordIndex}:${normalized}:${emoji}`);
   const u = hash / 4294967296;
   return u < THRESHOLDS[density] ? emoji : null;
+};
+
+const NEGATORS = new Set(["no", "not", "never", "without", "hardly", "barely", "ain't"]);
+
+const isNegator = (token: string): boolean => NEGATORS.has(token) || token.endsWith("n't");
+
+const passesDensityGate = (
+  lineIndex: number,
+  anchorIndex: number,
+  anchorNorm: string,
+  emoji: string,
+  density: EmojiDensity,
+): boolean => {
+  const hash = fnv1a(`${lineIndex}:${anchorIndex}:${anchorNorm}:${emoji}`);
+  return hash / 4294967296 < THRESHOLDS[density];
+};
+
+export const resolveLineEmojis = (
+  words: string[],
+  lineIndex: number,
+  density: EmojiDensity,
+  enabled: boolean,
+): (string | null)[] => {
+  const result: (string | null)[] = new Array(words.length).fill(null);
+  if (!enabled) return result;
+
+  const compressed: { norm: string; originalIndex: number }[] = [];
+  words.forEach((word, originalIndex) => {
+    const norm = normalizeWord(word);
+    if (norm) compressed.push({ norm, originalIndex });
+  });
+
+  let i = 0;
+  while (i < compressed.length) {
+    let matchedLen = 0;
+    let matchedEmoji: string | null = null;
+    for (let len = 4; len >= 2; len -= 1) {
+      if (i + len > compressed.length) continue;
+      const key = compressed
+        .slice(i, i + len)
+        .map((entry) => entry.norm)
+        .join(" ");
+      const phraseEmoji = PHRASE_EMOJI[key];
+      if (phraseEmoji) {
+        matchedLen = len;
+        matchedEmoji = phraseEmoji;
+        break;
+      }
+    }
+
+    if (matchedEmoji && matchedLen > 0) {
+      const anchorIndex = i + matchedLen - 1;
+      const anchor = compressed[anchorIndex];
+      const suppressedByNegation =
+        !isNegator(compressed[i].norm) && i > 0 && isNegator(compressed[i - 1].norm);
+      if (
+        !suppressedByNegation &&
+        passesDensityGate(lineIndex, anchorIndex, anchor.norm, matchedEmoji, density)
+      ) {
+        result[anchor.originalIndex] = matchedEmoji;
+      }
+      i += matchedLen;
+      continue;
+    }
+
+    const entry = compressed[i];
+    const single = semanticEmojiForWord(entry.norm);
+    if (single && passesDensityGate(lineIndex, i, entry.norm, single, density)) {
+      result[entry.originalIndex] = single;
+    }
+    i += 1;
+  }
+
+  return result;
 };

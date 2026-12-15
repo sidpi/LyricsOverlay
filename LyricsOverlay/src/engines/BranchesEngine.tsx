@@ -1,5 +1,5 @@
 import { hexA } from "../lib/color";
-import { emojiForWord } from "../lib/emoji";
+import { resolveLineEmojis } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
@@ -7,6 +7,12 @@ const W = 1000;
 const H = 560;
 
 export function BranchesEngine({ frame, colors, font, emojiSettings }: EngineProps) {
+  const lineEmojis = resolveLineEmojis(
+    frame.line.words.map((word) => word.text),
+    frame.lineIndex,
+    emojiSettings?.density ?? "medium",
+    emojiSettings?.enabled ?? false,
+  );
   const words = frame.line.words;
   const n = Math.max(words.length, 1);
   const nodes = words.map((word, i) => ({
@@ -73,9 +79,6 @@ export function BranchesEngine({ frame, colors, font, emojiSettings }: EnginePro
         {nodes.map(({ word, x, y, above }, i) => {
           const reached = i <= frame.activeWord;
           const active = i === frame.activeWord;
-          const emoji = emojiSettings?.enabled
-            ? emojiForWord(word.text, frame.lineIndex, i, emojiSettings.density)
-            : null;
           const labelY = y + (above ? -86 : 86);
           return (
             <g key={`${word.text}-${i}`} style={{ opacity: reached ? 1 : 0.42, transition: "opacity 300ms ease" }}>
@@ -106,7 +109,7 @@ export function BranchesEngine({ frame, colors, font, emojiSettings }: EnginePro
                 <LyricWord
                   text={word.text}
                   active={active}
-                  emoji={emoji}
+                  emoji={lineEmojis[i]}
                   highlight={hexA(colors.highlight, 0.18)}
                   style={{
                     width: "100%",

@@ -1,6 +1,6 @@
 import { DEMO_TRACK } from "../lib/lyrics";
 import { hexA } from "../lib/color";
-import { emojiForWord } from "../lib/emoji";
+import { resolveLineEmojis } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
@@ -8,6 +8,12 @@ const MONO = '"Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospac
 
 /** A shell transcript: the previous line as a comment, the current line after a red prompt. */
 export function CodestyleEngine({ frame, colors, emojiSettings }: EngineProps) {
+  const lineEmojis = resolveLineEmojis(
+    frame.line.words.map((word) => word.text),
+    frame.lineIndex,
+    emojiSettings?.density ?? "medium",
+    emojiSettings?.enabled ?? false,
+  );
   const total = DEMO_TRACK.lines.length;
   const previous = DEMO_TRACK.lines[(frame.lineIndex - 1 + total) % total];
   const accent = "#FF3B30";
@@ -53,15 +59,12 @@ export function CodestyleEngine({ frame, colors, emojiSettings }: EngineProps) {
           <span style={{ display: "flex", flexWrap: "wrap", gap: "0 0.1em" }}>
             {frame.line.words.map((word, i) => {
               const typed = i <= frame.activeWordIndex;
-              const emoji = emojiSettings?.enabled
-                ? emojiForWord(word.text, frame.lineIndex, i, emojiSettings.density)
-                : null;
               return (
                 <LyricWord
                   key={`${frame.lineIndex}-${i}`}
                   text={word.text}
                   active={typed}
-                  emoji={emoji}
+                  emoji={lineEmojis[i]}
                   highlight={hexA(accent, 0.14)}
                   style={{
                     color: typed ? colors.lyricText : hexA(colors.lyricText, 0.3),
