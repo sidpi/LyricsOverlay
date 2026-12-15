@@ -12,6 +12,7 @@ internal sealed class LineLayout
     public required float Space { get; init; }
     public required float LineWidth { get; init; }
     public required float[] Widths { get; init; }
+    public required float[] EmojiWidths { get; init; }
     public required SKFontMetrics Metrics { get; init; }
 }
 
@@ -28,9 +29,10 @@ internal static class LyricLayoutCache
     private static bool _hasLayout;
     private static LineLayout? _layout;
 
-    public static LineLayout Get(SKTypeface typeface, IReadOnlyList<TimedWord> words, float baseSize, float maxWidth)
+    public static LineLayout Get(SKTypeface typeface, IReadOnlyList<TimedWord> words,
+        IReadOnlyList<string?> emojis, float baseSize, float maxWidth)
     {
-        var key = Key(typeface, words, baseSize, maxWidth);
+        var key = Key(typeface, words, emojis, baseSize, maxWidth);
 
         lock (Gate)
         {
@@ -40,7 +42,7 @@ internal static class LyricLayoutCache
             }
         }
 
-        var layout = Build(typeface, words, baseSize, maxWidth);
+        var layout = Build(typeface, words, emojis, baseSize, maxWidth);
 
         lock (Gate)
         {
@@ -52,7 +54,8 @@ internal static class LyricLayoutCache
         return layout;
     }
 
-    private static LineLayout Build(SKTypeface typeface, IReadOnlyList<TimedWord> words, float baseSize, float maxWidth)
+    private static LineLayout Build(SKTypeface typeface, IReadOnlyList<TimedWord> words,
+        IReadOnlyList<string?> emojis, float baseSize, float maxWidth)
     {
         // Fitting pass, at the base size: the fitted size is this ratio away from it.
         var measureFont = RenderCache.Font(typeface, baseSize, subpixelEdging: false);
@@ -61,6 +64,7 @@ internal static class LyricLayoutCache
         for (var i = 0; i < words.Count; i++)
         {
             totalEstimate += TextShaping.Measure(words[i].Text, measureFont) +
+                             SemanticEmoji.EmojiExtra(emojis[i], baseSize) +
                              (i > 0 && !words[i].Glued ? spaceEstimate : 0f);
         }
 
@@ -71,11 +75,13 @@ internal static class LyricLayoutCache
         var font = RenderCache.Font(typeface, size);
         var space = font.MeasureText(" ");
         var widths = new float[words.Count];
+        var emojiWidths = new float[words.Count];
         var lineWidth = 0f;
         for (var i = 0; i < words.Count; i++)
         {
             widths[i] = TextShaping.Measure(words[i].Text, font);
-            lineWidth += widths[i] + (i > 0 && !words[i].Glued ? space : 0f);
+            emojiWidths[i] = SemanticEmoji.EmojiExtra(emojis[i], size);
+            lineWidth += widths[i] + emojiWidths[i] + (i > 0 && !words[i].Glued ? space : 0f);
         }
 
         return new LineLayout
@@ -84,11 +90,13 @@ internal static class LyricLayoutCache
             Space = space,
             LineWidth = lineWidth,
             Widths = widths,
+            EmojiWidths = emojiWidths,
             Metrics = font.Metrics,
         };
     }
 
-    private static ulong Key(SKTypeface typeface, IReadOnlyList<TimedWord> words, float baseSize, float maxWidth)
+    private static ulong Key(SKTypeface typeface, IReadOnlyList<TimedWord> words,
+        IReadOnlyList<string?> emojis, float baseSize, float maxWidth)
     {
         var hash = 1469598103934665603UL;
 
@@ -110,6 +118,19 @@ internal static class LyricLayoutCache
 
             // A glued word has no space before it, so the gap is part of the layout's identity.
             hash = (hash ^ (word.Glued ? 1UL : 2UL)) * 1099511628211UL;
+        }
+
+        foreach (var emoji in emojis)
+        {
+            if (emoji is not null)
+            {
+                foreach (var ch in emoji)
+                {
+                    hash = (hash ^ ch) * 1099511628211UL;
+                }
+            }
+
+            hash = (hash ^ '\u0001') * 1099511628211UL;
         }
 
         hash = (hash ^ (ulong)MathF.Round(baseSize * 64f)) * 1099511628211UL;
