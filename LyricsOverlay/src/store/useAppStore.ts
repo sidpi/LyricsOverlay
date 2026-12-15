@@ -31,6 +31,8 @@ export interface OverlayState {
   secondaryColor: string;
   lyricsProvider: string;
   displayMode: string;
+  semanticEmojis: boolean;
+  emojiDensity: string;
   hideInFullscreen: boolean;
   playing: boolean;
   track: string;
@@ -57,6 +59,8 @@ export interface OverlayPatch {
   secondaryColor?: string;
   lyricsProvider?: string;
   displayMode?: string;
+  semanticEmojis?: boolean;
+  emojiDensity?: string;
   hideInFullscreen?: boolean;
   resetColors?: boolean;
 }
@@ -86,6 +90,8 @@ export const FALLBACK_STATE: OverlayState = {
   secondaryColor: "#73FFFFFF",
   lyricsProvider: "lrc.red",
   displayMode: "desktopOnly",
+  semanticEmojis: true,
+  emojiDensity: "medium",
   hideInFullscreen: true,
   playing: false,
   track: "",

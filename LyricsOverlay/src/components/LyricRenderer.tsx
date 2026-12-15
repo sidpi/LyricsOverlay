@@ -13,6 +13,7 @@ import { BubbleEngine } from "../engines/BubbleEngine";
 import { NativeDesignEngine } from "../engines/NativeDesignEngine";
 import { KineticScatterEngine } from "../engines/KineticScatterEngine";
 import type { EngineProps } from "../engines/types";
+import type { EmojiDensity } from "../lib/emoji";
 
 export type RenderVariant = "hero" | "card";
 
@@ -57,7 +58,10 @@ export function LyricRenderer({
   const highlightColor = useAppStore((state) => state.overlay.highlightColor);
   const secondaryColor = useAppStore((state) => state.overlay.secondaryColor);
   const fontFamily = useAppStore((state) => state.overlay.font);
+  const semanticEmojis = useAppStore((state) => state.overlay.semanticEmojis);
+  const emojiDensity = useAppStore((state) => state.overlay.emojiDensity);
   const ready = useFontsReady();
+  const emojiSettings = { enabled: semanticEmojis, density: emojiDensity as EmojiDensity };
 
   const Engine = ENGINES[styleName] ?? KineticEngine;
   const liveFrame = useLyricFrame(60, !frame);
@@ -98,6 +102,7 @@ export function LyricRenderer({
             }}
             font={fontStack(fontFamily)}
             stage={{ width: box.w, height: box.h }}
+            emojiSettings={emojiSettings}
           />
         ) : null}
       </div>
@@ -127,6 +132,7 @@ export function LyricRenderer({
               secondaryText: argbToRgb(secondaryColor),
             }}
             font={fontStack(fontFamily)}
+            emojiSettings={emojiSettings}
           />
         ) : null}
       </div>

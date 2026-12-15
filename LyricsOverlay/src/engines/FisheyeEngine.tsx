@@ -1,10 +1,11 @@
 import { DEMO_TRACK } from "../lib/lyrics";
 import { hexA } from "../lib/color";
+import { emojiForWord } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 /** A tight stack bulging through a lens: the centre line is largest and sharpest. */
-export function FisheyeEngine({ frame, colors, font }: EngineProps) {
+export function FisheyeEngine({ frame, colors, font, emojiSettings }: EngineProps) {
   const total = DEMO_TRACK.lines.length;
   const rows = [-2, -1, 0, 1, 2].map((delta) => ({
     delta,
@@ -41,11 +42,16 @@ export function FisheyeEngine({ frame, colors, font }: EngineProps) {
                 const lit = active
                   ? wi <= frame.activeWord
                   : distance === 1 && wi <= frame.activeWord * 0.5;
+                const emoji =
+                  active && emojiSettings?.enabled
+                    ? emojiForWord(word.text, frame.lineIndex, wi, emojiSettings.density)
+                    : null;
                 return (
                   <LyricWord
                     key={`${word.text}-${wi}`}
                     text={word.text}
                     active={active && lit}
+                    emoji={emoji}
                     highlight={hexA(colors.highlight, 0.16)}
                     style={{
                       color: active

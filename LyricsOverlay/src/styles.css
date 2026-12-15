@@ -98,6 +98,8 @@ body {
   opacity: 1;
 }
 
+.lyric-emoji { position: absolute; top: -0.12em; right: -0.16em; font-size: 0.42em; line-height: 1; pointer-events: none; font-family: "Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+
 .ui-label {
   font-size: 11px;
   letter-spacing: 0.09em;
