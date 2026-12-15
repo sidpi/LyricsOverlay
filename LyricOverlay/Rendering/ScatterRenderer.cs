@@ -87,17 +87,16 @@ internal static class ScatterRenderer
 
         var texts = new string[words.Count];
         var nonEmpty = 0;
-        var emojis = new string?[words.Count];
         for (var i = 0; i < words.Count; i++)
         {
             texts[i] = words[i].Text ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(texts[i]))
             {
                 nonEmpty++;
-                emojis[i] = SemanticEmoji.Resolve(style, texts[i], lineIndex, i);
             }
         }
 
+        var emojis = SemanticEmoji.ResolveLine(style, texts, lineIndex);
         var layout = Layout(texts, nonEmpty, lineIndex, baseSize, typeface, left, top, right, bottom, emojis);
 
         var now = (float)positionMs;
@@ -164,13 +163,12 @@ internal static class ScatterRenderer
                 if (state == 2)
                 {
                     DrawBadge(canvas, typeface, text, placed.Size, center, placed.Rotation, scale,
-                        wordAlpha, style.Glow ? style.GlowTint : SKColors.Transparent,
-                        style, lineIndex, i);
+                        wordAlpha, style.Glow ? style.GlowTint : SKColors.Transparent, emojis[i]);
                 }
                 else
                 {
                     DrawPlain(canvas, typeface, text, placed.Size, center, placed.Rotation, scale,
-                        wordAlpha, style, lineIndex, i);
+                        wordAlpha, emojis[i]);
                 }
             }
         }
@@ -545,13 +543,11 @@ internal static class ScatterRenderer
     }
 
     private static void DrawPlain(SKCanvas canvas, SKTypeface typeface, string text, float size,
-        SKPoint center, float rotation, float scale, float alpha,
-        OverlayStyle? style = null, int lineIndex = 0, int wordIndex = 0)
+        SKPoint center, float rotation, float scale, float alpha, string? emoji = null)
     {
         var font = RenderCache.Font(typeface, size);
         using var paint = new SKPaint { IsAntialias = true, Color = WithAlpha(OffWhite, alpha) };
         var ink = TextShaping.InkBounds(text, font);
-        var emoji = style is not null ? SemanticEmoji.Resolve(style, text, lineIndex, wordIndex) : null;
         var emojiExtra = SemanticEmoji.EmojiExtra(emoji, size);
 
         canvas.Save();
@@ -573,13 +569,11 @@ internal static class ScatterRenderer
 
     /// <summary>Inverted cutout: a crisp light block with dark type, used for the stressed word.</summary>
     private static void DrawBadge(SKCanvas canvas, SKTypeface typeface, string text, float size,
-        SKPoint center, float rotation, float scale, float alpha, SKColor glow,
-        OverlayStyle? style = null, int lineIndex = 0, int wordIndex = 0)
+        SKPoint center, float rotation, float scale, float alpha, SKColor glow, string? emoji = null)
     {
         var font = RenderCache.Font(typeface, size);
         var ink = TextShaping.InkBounds(text, font);
         var textWidth = ink.Width;
-        var emoji = style is not null ? SemanticEmoji.Resolve(style, text, lineIndex, wordIndex) : null;
         var emojiExtra = SemanticEmoji.EmojiExtra(emoji, size);
         var padX = size * PadXEm;
         var padY = size * PadYEm;
