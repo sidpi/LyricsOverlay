@@ -1,11 +1,17 @@
 import { hexA } from "../lib/color";
-import { emojiForWord } from "../lib/emoji";
+import { resolveLineEmojis } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import { DEMO_TRACK } from "../lib/lyrics";
 import type { EngineProps } from "./types";
 
 /** Bubble: recent lines as chat bubbles, the newest revealing word by word. */
 export function BubbleEngine({ frame, colors, font, emojiSettings }: EngineProps) {
+  const lineEmojis = resolveLineEmojis(
+    frame.line.words.map((word) => word.text),
+    frame.lineIndex,
+    emojiSettings?.density ?? "medium",
+    emojiSettings?.enabled ?? false,
+  );
   const total = DEMO_TRACK.lines.length;
   const older = [
     DEMO_TRACK.lines[(frame.lineIndex - 2 + total) % total],
@@ -55,15 +61,12 @@ export function BubbleEngine({ frame, colors, font, emojiSettings }: EngineProps
         }}
       >
         {frame.line.words.map((word, i) => {
-          const emoji = emojiSettings?.enabled
-            ? emojiForWord(word.text, frame.lineIndex, i, emojiSettings.density)
-            : null;
           return (
             <LyricWord
               key={`${word.text}-${i}`}
               text={word.text}
               active={i === frame.activeWord}
-              emoji={emoji}
+              emoji={lineEmojis[i]}
               highlight={hexA(colors.highlight, 0.28)}
               style={{
                 color: i <= frame.activeWord ? "#fff" : "rgba(255,255,255,0.34)",

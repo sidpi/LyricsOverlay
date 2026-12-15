@@ -1,10 +1,16 @@
 import { hexA } from "../lib/color";
-import { emojiForWord } from "../lib/emoji";
+import { resolveLineEmojis } from "../lib/emoji";
 import { LyricWord } from "../components/LyricWord";
 import type { EngineProps } from "./types";
 
 /** Kinetic: one centred line, words filling in as they are sung. */
 export function KineticEngine({ frame, colors, font, emojiSettings }: EngineProps) {
+  const lineEmojis = resolveLineEmojis(
+    frame.line.words.map((word) => word.text),
+    frame.lineIndex,
+    emojiSettings?.density ?? "medium",
+    emojiSettings?.enabled ?? false,
+  );
   return (
     <div
       className="absolute inset-0 flex items-center justify-center overflow-hidden"
@@ -25,15 +31,12 @@ export function KineticEngine({ frame, colors, font, emojiSettings }: EngineProp
         {frame.line.words.map((word, i) => {
           const lit = i <= frame.activeWord;
           const active = i === frame.activeWord;
-          const emoji = emojiSettings?.enabled
-            ? emojiForWord(word.text, frame.lineIndex, i, emojiSettings.density)
-            : null;
           return (
             <LyricWord
               key={`${frame.lineIndex}-${i}`}
               text={word.text}
               active={active}
-              emoji={emoji}
+              emoji={lineEmojis[i]}
               highlight={hexA(colors.highlight, 0.22)}
               style={{
                 color: lit ? colors.lyricText : hexA(colors.secondaryText, 0.4),
