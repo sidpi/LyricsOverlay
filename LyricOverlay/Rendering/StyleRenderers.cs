@@ -82,6 +82,13 @@ internal static class StyleRenderers
         var ease = KaraokeRenderer.EaseOutCubic(ctx.Enter);
         var baseAlpha = ctx.Alpha * ease * (ctx.Playing ? 1f : 0.62f);
 
+        var wordTexts = new string[ctx.Words.Count];
+        for (var i = 0; i < ctx.Words.Count; i++)
+        {
+            wordTexts[i] = ctx.Words[i].Text;
+        }
+        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
+
         for (var offset = -1; offset <= 1; offset++)
         {
             var index = active + offset;
@@ -101,7 +108,7 @@ internal static class StyleRenderers
 
             DrawWordWithFill(ctx.Canvas, ctx.Bold, word.Text, size, ctx.Width / 2f, centerY,
                 color, ctx.Style.GlowTint, alpha, offset == 0 ? fill : (offset < 0 ? 1f : 0f), ctx.Style.Glow,
-                offset == 0 ? ctx.Style : null, ctx.LineIndex, index);
+                offset == 0 ? emojis[index] : null);
         }
     }
 
@@ -298,11 +305,12 @@ internal static class StyleRenderers
             baseY + (float)Math.Sin((x - left) / span * Math.PI * 2.0 + phase) * amplitude;
 
         // Labels are measured first: their widths set the branch points along the stem.
-        var emojis = new string?[count];
+        var wordTexts = new string[count];
         for (var i = 0; i < count; i++)
         {
-            emojis[i] = SemanticEmoji.Resolve(ctx.Style, ctx.Words[i].Text, ctx.LineIndex, i);
+            wordTexts[i] = ctx.Words[i].Text;
         }
+        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
 
         var size = Math.Max(11f, 14f * scale);
         var widths = MeasureWords(ctx.Bold, ctx.Words, size, emojis);
@@ -544,6 +552,13 @@ internal static class StyleRenderers
         var scale = (float)ctx.Style.TextScale;
         var seed = (ctx.Words[0].StartMs % 89) / 89.0;
 
+        var wordTexts = new string[count];
+        for (var i = 0; i < count; i++)
+        {
+            wordTexts[i] = ctx.Words[i].Text;
+        }
+        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
+
         var left = ctx.Width * 0.10f;
         var right = ctx.Width * 0.90f;
         var step = count > 1 ? (right - left) / (count - 1) : 0f;
@@ -694,8 +709,12 @@ internal static class StyleRenderers
                 ctx.Canvas.DrawText(text, labelX, baseline, SKTextAlign.Center, font, label);
 
                 var wordAlpha = alpha * (isActive ? 1f : (fill >= 1f ? 0.58f : 0.45f));
-                var wordRightX = labelX + font.MeasureText(text) / 2f;
-                SemanticEmoji.DrawSuperscribed(ctx.Canvas, ctx.Style, text, ctx.LineIndex, i, wordRightX, baseline, fontSize, wordAlpha);
+                if (emojis[i] is not null)
+                {
+                    var wordRightX = labelX + font.MeasureText(text) / 2f;
+                    SemanticEmoji.DrawEmoji(ctx.Canvas, emojis[i], wordRightX + SemanticEmoji.EmojiGap(fontSize),
+                        baseline, fontSize, wordAlpha, raise: 0.30f, sizeFactor: 0.62f);
+                }
             }
         }
     }
@@ -953,6 +972,13 @@ internal static class StyleRenderers
             return;
         }
 
+        var wordTexts = new string[ctx.Words.Count];
+        for (var i = 0; i < ctx.Words.Count; i++)
+        {
+            wordTexts[i] = ctx.Words[i].Text;
+        }
+        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
+
         var charPos = 0;
         for (var i = 0; i < ctx.Words.Count; i++)
         {
@@ -975,14 +1001,18 @@ internal static class StyleRenderers
                 break;
             }
 
-            var wordRightX = textX + font.MeasureText(text[..endPos]);
-            SemanticEmoji.DrawSuperscribed(ctx.Canvas, ctx.Style, word, ctx.LineIndex, i, wordRightX, baseline, size, alpha);
+            if (emojis[i] is not null)
+            {
+                var wordRightX = textX + font.MeasureText(text[..endPos]);
+                SemanticEmoji.DrawEmoji(ctx.Canvas, emojis[i], wordRightX + SemanticEmoji.EmojiGap(size),
+                    baseline, size, alpha, raise: 0.30f, sizeFactor: 0.62f);
+            }
         }
     }
 
     private static void DrawWordWithFill(SKCanvas canvas, SKTypeface typeface, string text, float size,
         float centerX, float centerY, SKColor color, SKColor glowColor, float alpha, float fill, bool glow,
-        OverlayStyle? style = null, int lineIndex = 0, int wordIndex = 0)
+        string? emoji = null)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -992,7 +1022,6 @@ internal static class StyleRenderers
         var font = RenderCache.Font(typeface, size);
         var metrics = font.Metrics;
         var width = TextShaping.Measure(text, font);
-        var emoji = style is not null ? SemanticEmoji.Resolve(style, text, lineIndex, wordIndex) : null;
         var total = width + SemanticEmoji.EmojiExtra(emoji, size);
         var x = centerX - total / 2f;
         var baseline = centerY - (metrics.Ascent + metrics.Descent) / 2f;

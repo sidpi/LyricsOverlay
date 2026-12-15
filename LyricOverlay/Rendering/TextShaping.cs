@@ -54,6 +54,18 @@ internal static class TextShaping
         return false;
     }
 
+    public static float MeasureShaped(string text, SKFont font) => Shape(text, font).Width;
+
+    public static void DrawShaped(SKCanvas canvas, string text, float x, float baseline,
+        SKFont font, SKPaint paint)
+    {
+        using var blob = CreateBlob(text, font, 0f);
+        if (blob is not null)
+        {
+            canvas.DrawText(blob, x, baseline, paint);
+        }
+    }
+
     public static float Measure(string text, SKFont font)
     {
         if (!IsComplex(text))

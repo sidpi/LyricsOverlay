@@ -76,11 +76,12 @@ internal static class KaraokeRenderer
         var rtl = words.Any(w => TextShaping.IsRtl(w.Text));
         var complex = words.Any(w => TextShaping.IsComplex(w.Text));
 
-        var emojis = new string?[words.Count];
+        var wordTexts = new string[words.Count];
         for (var i = 0; i < words.Count; i++)
         {
-            emojis[i] = SemanticEmoji.Resolve(style, words[i].Text, lineIndex, i);
+            wordTexts[i] = words[i].Text;
         }
+        var emojis = SemanticEmoji.ResolveLine(style, wordTexts, lineIndex);
 
         // Measured once per line, not twice per frame: widths, fitted size and metrics are cached
         // against the line text, typeface, text scale and available width.
