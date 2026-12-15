@@ -26,6 +26,21 @@ internal static class TextFonts
     private static readonly string[] CodeFamilies = { "Cascadia Code", "Cascadia Mono", "Consolas" };
 
     private static SKTypeface? _mono;
+    private static SKTypeface? _emoji;
+
+    /// <summary>
+    /// Cached emoji typeface ("Segoe UI Emoji") with a <see cref="SKTypeface.Default"/> fallback.
+    /// </summary>
+    public static SKTypeface Emoji()
+    {
+        if (_emoji is not null)
+        {
+            return _emoji;
+        }
+
+        var face = SKTypeface.FromFamilyName("Segoe UI Emoji", SKFontStyle.Normal);
+        return _emoji = face ?? SKTypeface.Default;
+    }
 
     /// <summary>
     /// The typeface the code style draws in: a real code font when the machine has one, instead of

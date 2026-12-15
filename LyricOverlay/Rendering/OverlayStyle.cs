@@ -51,6 +51,12 @@ public sealed class OverlayStyle
     /// <summary>Hide the lyrics while a game or fullscreen video covers this monitor.</summary>
     public bool HideInFullscreen { get; set; } = true;
 
+    /// <summary>Draw subtle semantic emojis above matching words.</summary>
+    public bool SemanticEmojis { get; set; } = true;
+
+    /// <summary>How frequently semantic emojis appear; see <see cref="EmojiDensities"/>.</summary>
+    public string EmojiDensity { get; set; } = EmojiDensities.Medium;
+
     /// <summary>Runtime colour from the current artwork; not persisted, so manual colours survive.</summary>
     [JsonIgnore]
     public SKColor? ArtworkHighlight { get; set; }
@@ -74,6 +80,7 @@ public sealed class OverlayStyle
                 if (loaded is not null)
                 {
                     loaded.DisplayMode = DisplayModes.Normalize(loaded.DisplayMode);
+                    loaded.EmojiDensity = EmojiDensities.Normalize(loaded.EmojiDensity);
                     return loaded;
                 }
             }
@@ -121,4 +128,19 @@ public static class DisplayModes
 
     public static string Normalize(string? value) =>
         string.Equals(value, AlwaysOnTop, StringComparison.OrdinalIgnoreCase) ? AlwaysOnTop : DesktopOnly;
+}
+
+/// <summary>Semantic emoji density levels.</summary>
+public static class EmojiDensities
+{
+    public const string Low = "low";
+    public const string Medium = "medium";
+    public const string High = "high";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, Low, StringComparison.OrdinalIgnoreCase)) return Low;
+        if (string.Equals(value, High, StringComparison.OrdinalIgnoreCase)) return High;
+        return Medium;
+    }
 }

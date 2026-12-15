@@ -408,6 +408,22 @@ public partial class OverlayWindow : Window
         ScreenAwake.Set(enabled && _playing && !_paused);
     }
 
+    private void SetSemanticEmojis(bool enabled)
+    {
+        _style.SemanticEmojis = enabled;
+        _style.Save();
+        Canvas.InvalidateVisual();
+        _studio?.SyncState();
+    }
+
+    private void SetEmojiDensity(string? density)
+    {
+        _style.EmojiDensity = EmojiDensities.Normalize(density);
+        _style.Save();
+        Canvas.InvalidateVisual();
+        _studio?.SyncState();
+    }
+
     private void QuitApp()
     {
         Log.Info("quit requested");
@@ -537,6 +553,8 @@ public partial class OverlayWindow : Window
         lyricsProvider = _style.LyricsProvider,
         displayMode = _style.DisplayMode,
         hideInFullscreen = _style.HideInFullscreen,
+        semanticEmojis = _style.SemanticEmojis,
+        emojiDensity = _style.EmojiDensity,
         playing = _playing && !_paused,
         track = _snapshot?.Title ?? string.Empty,
         artist = _snapshot?.Artist ?? string.Empty,
@@ -635,6 +653,18 @@ public partial class OverlayWindow : Window
             hideInFullscreen.ValueKind is JsonValueKind.True or JsonValueKind.False)
         {
             SetHideInFullscreen(hideInFullscreen.GetBoolean());
+        }
+
+        if (patch.TryGetProperty("semanticEmojis", out var semanticEmojis) &&
+            semanticEmojis.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            SetSemanticEmojis(semanticEmojis.GetBoolean());
+        }
+
+        if (patch.TryGetProperty("emojiDensity", out var emojiDensity) &&
+            emojiDensity.ValueKind == JsonValueKind.String)
+        {
+            SetEmojiDensity(emojiDensity.GetString());
         }
 
         var colorsChanged = false;

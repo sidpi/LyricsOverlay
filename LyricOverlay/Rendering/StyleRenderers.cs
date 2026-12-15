@@ -67,7 +67,7 @@ internal static class StyleRenderers
     private static void DrawKinetic(in StyleContext ctx)
     {
         KaraokeRenderer.DrawKaraokeLine(ctx.Canvas, ctx.Style, ctx.Bold, ctx.Words, ctx.PositionMs,
-            ctx.Width, ctx.Height * 0.58f, ctx.Enter, ctx.Alpha, ctx.Playing);
+            ctx.Width, ctx.Height * 0.58f, ctx.Enter, ctx.Alpha, ctx.Playing, lineIndex: ctx.LineIndex);
     }
 
     /// <summary>A tight three-word stack bulging through a lens.</summary>
@@ -100,7 +100,8 @@ internal static class StyleRenderers
             var alpha = baseAlpha * (offset == 0 ? 1f : 0.45f);
 
             DrawWordWithFill(ctx.Canvas, ctx.Bold, word.Text, size, ctx.Width / 2f, centerY,
-                color, ctx.Style.GlowTint, alpha, offset == 0 ? fill : (offset < 0 ? 1f : 0f), ctx.Style.Glow);
+                color, ctx.Style.GlowTint, alpha, offset == 0 ? fill : (offset < 0 ? 1f : 0f), ctx.Style.Glow,
+                offset == 0 ? ctx.Style : null, ctx.LineIndex, index);
         }
     }
 
@@ -236,6 +237,8 @@ internal static class StyleRenderers
             ctx.Canvas.DrawText(text, textX, rowBaseline, SKTextAlign.Left, font, litPaint);
             ctx.Canvas.Restore();
         }
+
+        DrawWholeLineEmojis(ctx, text, whole, font, textX, rowBaseline, activeSize, ctx.Alpha * ease);
 
         // Queued lines: same text column, smaller and dimmer, each behind its own muted prompt.
         for (var i = 0; i < upcoming.Count; i++)
@@ -503,6 +506,10 @@ internal static class StyleRenderers
                 }
 
                 ctx.Canvas.DrawText(ctx.Words[i].Text, labelX, baseline, SKTextAlign.Center, font, label);
+
+                var wordAlpha = ctx.Alpha * ease * grow * (isActive ? 1f : (ctx.Words[i].FillAt(ctx.PositionMs) > 0 ? 0.55f : 0.30f));
+                var wordRightX = labelX + font.MeasureText(ctx.Words[i].Text) / 2f;
+                SemanticEmoji.DrawSuperscribed(ctx.Canvas, ctx.Style, ctx.Words[i].Text, ctx.LineIndex, i, wordRightX, baseline, fontSize, wordAlpha);
             }
         }
     }
@@ -672,6 +679,10 @@ internal static class StyleRenderers
                 }
 
                 ctx.Canvas.DrawText(text, labelX, baseline, SKTextAlign.Center, font, label);
+
+                var wordAlpha = alpha * (isActive ? 1f : (fill >= 1f ? 0.58f : 0.45f));
+                var wordRightX = labelX + font.MeasureText(text) / 2f;
+                SemanticEmoji.DrawSuperscribed(ctx.Canvas, ctx.Style, text, ctx.LineIndex, i, wordRightX, baseline, fontSize, wordAlpha);
             }
         }
     }
@@ -742,6 +753,7 @@ internal static class StyleRenderers
                 {
                     using var fillPaint = new SKPaint { IsAntialias = true, Color = WithAlpha(ctx.Style.Highlight, ctx.Alpha * ease) };
                     ctx.Canvas.DrawText(text[..revealed], textX, baseline, SKTextAlign.Left, font, fillPaint);
+                    DrawWholeLineEmojis(ctx, text, revealed, font, textX, baseline, size, ctx.Alpha * ease);
                 }
             }
 
@@ -877,6 +889,11 @@ internal static class StyleRenderers
                     ctx.Canvas.DrawText(text, textX, baseline, SKTextAlign.Left, font, litPaint);
                     ctx.Canvas.Restore();
                 }
+
+                if (whole > 0)
+                {
+                    DrawWholeLineEmojis(ctx, text, whole, font, textX, baseline, size, alpha);
+                }
             }
 
             ctx.Canvas.Restore();
@@ -915,8 +932,44 @@ internal static class StyleRenderers
         return total > 0 ? Math.Clamp(sung / total, 0f, 1f) : 0f;
     }
 
+    private static void DrawWholeLineEmojis(in StyleContext ctx, string text, int revealedChars,
+        SKFont font, float textX, float baseline, float size, float alpha)
+    {
+        if (!ctx.Style.SemanticEmojis || revealedChars <= 0 || ctx.Words.Count == 0)
+        {
+            return;
+        }
+
+        var charPos = 0;
+        for (var i = 0; i < ctx.Words.Count; i++)
+        {
+            var word = ctx.Words[i].Text;
+            if (string.IsNullOrEmpty(word))
+            {
+                continue;
+            }
+
+            var idx = text.IndexOf(word, charPos, StringComparison.Ordinal);
+            if (idx < 0)
+            {
+                continue;
+            }
+
+            var endPos = idx + word.Length;
+            charPos = endPos;
+            if (endPos > revealedChars)
+            {
+                break;
+            }
+
+            var wordRightX = textX + font.MeasureText(text[..endPos]);
+            SemanticEmoji.DrawSuperscribed(ctx.Canvas, ctx.Style, word, ctx.LineIndex, i, wordRightX, baseline, size, alpha);
+        }
+    }
+
     private static void DrawWordWithFill(SKCanvas canvas, SKTypeface typeface, string text, float size,
-        float centerX, float centerY, SKColor color, SKColor glowColor, float alpha, float fill, bool glow)
+        float centerX, float centerY, SKColor color, SKColor glowColor, float alpha, float fill, bool glow,
+        OverlayStyle? style = null, int lineIndex = 0, int wordIndex = 0)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -931,6 +984,12 @@ internal static class StyleRenderers
 
         using var basePaint = new SKPaint { IsAntialias = true, Color = WithAlpha(color, alpha * 0.55f) };
         TextShaping.Draw(canvas, text, x, baseline, SKTextAlign.Left, font, basePaint);
+
+        if (style is not null)
+        {
+            SemanticEmoji.DrawSuperscribed(canvas, style, text, lineIndex, wordIndex,
+                x + width, baseline, size, fill > 0f ? alpha : alpha * 0.55f);
+        }
 
         if (fill <= 0f)
         {
