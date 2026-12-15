@@ -76,12 +76,19 @@ internal static class KaraokeRenderer
         var rtl = words.Any(w => TextShaping.IsRtl(w.Text));
         var complex = words.Any(w => TextShaping.IsComplex(w.Text));
 
+        var emojis = new string?[words.Count];
+        for (var i = 0; i < words.Count; i++)
+        {
+            emojis[i] = SemanticEmoji.Resolve(style, words[i].Text, lineIndex, i);
+        }
+
         // Measured once per line, not twice per frame: widths, fitted size and metrics are cached
         // against the line text, typeface, text scale and available width.
-        var layout = LyricLayoutCache.Get(typeface, words, baseSize, width * 0.94f);
+        var layout = LyricLayoutCache.Get(typeface, words, emojis, baseSize, width * 0.94f);
         var size = layout.Size;
         var metrics = layout.Metrics;
         var widths = layout.Widths;
+        var emojiWidths = layout.EmojiWidths;
         var wordSpace = layout.Space;
         var lineWidth = layout.LineWidth;
 
@@ -215,13 +222,17 @@ internal static class KaraokeRenderer
             }
 
             var wordAlpha = lineAlpha * MathF.Max(baseAlpha, fill * 0.96f);
-            SemanticEmoji.DrawSuperscribed(canvas, style, word.Text, lineIndex, i, left + wordWidth, baseline, size, wordAlpha);
+            if (emojis[i] is not null)
+            {
+                var emojiX = rtl ? left - emojiWidths[i] : left + wordWidth + SemanticEmoji.EmojiGap(size);
+                SemanticEmoji.DrawInline(canvas, emojis[i], emojiX, baseline, size, wordAlpha);
+            }
 
             canvas.Restore();
             var gap = rtl
                 ? i > 0 && !word.Glued ? wordSpace : 0f
                 : i + 1 < words.Count && !words[i + 1].Glued ? wordSpace : 0f;
-            x += rtl ? -(wordWidth + gap) : wordWidth + gap;
+            x += rtl ? -(wordWidth + emojiWidths[i] + gap) : wordWidth + emojiWidths[i] + gap;
         }
     }
 

@@ -259,27 +259,61 @@ internal static class SemanticEmoji
         var u = hash / 4294967296.0;
         var threshold = density?.ToLowerInvariant() switch
         {
-            EmojiDensities.Low => 0.18,
-            EmojiDensities.High => 0.65,
-            _ => 0.38,
+            EmojiDensities.Low => 0.25,
+            EmojiDensities.High => 1.0,
+            _ => 0.5,
         };
 
         return u < threshold;
     }
 
-    /// <summary>
-    /// Draws a superscribed semantic emoji right after a word without advancing layout cursors.
-    /// </summary>
-    public static void DrawSuperscribed(SKCanvas canvas, OverlayStyle style, string? wordText,
-        int lineIndex, int wordIndex, float wordRightX, float baseline, float wordSize, float alpha)
+    public static string? Resolve(OverlayStyle style, string? word, int lineIndex, int wordIndex)
     {
-        if (!style.SemanticEmojis || string.IsNullOrWhiteSpace(wordText))
+        if (!style.SemanticEmojis || string.IsNullOrWhiteSpace(word))
         {
-            return;
+            return null;
         }
 
-        var emoji = ForWord(wordText);
-        if (emoji is null || !Allows(wordText, emoji, lineIndex, wordIndex, style.EmojiDensity))
+        var emoji = ForWord(word);
+        return emoji is not null && Allows(word, emoji, lineIndex, wordIndex, style.EmojiDensity)
+            ? emoji
+            : null;
+    }
+
+    public static float EmojiGap(float wordSize) => Math.Max(2f, wordSize * 0.08f);
+
+    public static float EmojiWidth(string? emoji, float wordSize)
+    {
+        if (string.IsNullOrEmpty(emoji))
+        {
+            return 0f;
+        }
+
+        var emojiTypeface = TextFonts.Emoji();
+        if (emojiTypeface is null)
+        {
+            return 0f;
+        }
+
+        var emojiSize = Math.Max(12f, wordSize * 0.72f);
+        return RenderCache.Font(emojiTypeface, emojiSize).MeasureText(emoji);
+    }
+
+    public static float EmojiExtra(string? emoji, float wordSize)
+    {
+        if (string.IsNullOrEmpty(emoji))
+        {
+            return 0f;
+        }
+
+        var width = EmojiWidth(emoji, wordSize);
+        return width > 0f ? width + EmojiGap(wordSize) : 0f;
+    }
+
+    public static void DrawEmoji(SKCanvas canvas, string? emoji, float x, float baseline,
+        float wordSize, float alpha, float raise = 0f, float sizeFactor = 0.72f)
+    {
+        if (string.IsNullOrEmpty(emoji))
         {
             return;
         }
@@ -296,7 +330,7 @@ internal static class SemanticEmoji
             return; // no color emoji font on this system: skip instead of drawing tofu
         }
 
-        var emojiSize = Math.Max(12f, wordSize * 0.62f);
+        var emojiSize = Math.Max(12f, wordSize * sizeFactor);
         var emojiFont = RenderCache.Font(emojiTypeface, emojiSize);
         using var paint = new SKPaint
         {
@@ -304,9 +338,26 @@ internal static class SemanticEmoji
             Color = new SKColor(255, 255, 255, byteAlpha),
         };
 
-        var x = wordRightX + Math.Max(2f, wordSize * 0.08f);
-        var y = baseline - wordSize * 0.45f;
+        var y = baseline - wordSize * raise;
         canvas.DrawText(emoji, x, y, SKTextAlign.Left, emojiFont, paint);
+    }
+
+    public static void DrawInline(SKCanvas canvas, string? emoji, float x, float baseline, float wordSize, float alpha) =>
+        DrawEmoji(canvas, emoji, x, baseline, wordSize, alpha, raise: 0f, sizeFactor: 0.72f);
+
+    /// <summary>
+    /// Draws a superscribed semantic emoji right after a word without advancing layout cursors.
+    /// </summary>
+    public static void DrawSuperscribed(SKCanvas canvas, OverlayStyle style, string? wordText,
+        int lineIndex, int wordIndex, float wordRightX, float baseline, float wordSize, float alpha)
+    {
+        var emoji = Resolve(style, wordText, lineIndex, wordIndex);
+        if (emoji is null)
+        {
+            return;
+        }
+
+        DrawEmoji(canvas, emoji, wordRightX + EmojiGap(wordSize), baseline, wordSize, alpha, raise: 0.30f, sizeFactor: 0.62f);
     }
 
     private static string Normalize(string? word)

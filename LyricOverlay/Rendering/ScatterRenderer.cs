@@ -87,16 +87,18 @@ internal static class ScatterRenderer
 
         var texts = new string[words.Count];
         var nonEmpty = 0;
+        var emojis = new string?[words.Count];
         for (var i = 0; i < words.Count; i++)
         {
             texts[i] = words[i].Text ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(texts[i]))
             {
                 nonEmpty++;
+                emojis[i] = SemanticEmoji.Resolve(style, texts[i], lineIndex, i);
             }
         }
 
-        var layout = Layout(texts, nonEmpty, lineIndex, baseSize, typeface, left, top, right, bottom);
+        var layout = Layout(texts, nonEmpty, lineIndex, baseSize, typeface, left, top, right, bottom, emojis);
 
         var now = (float)positionMs;
 
@@ -205,14 +207,15 @@ internal static class ScatterRenderer
     /// the settled result is cached instead of recomputed on every frame of the line.
     /// </summary>
     private static Placed[] Layout(string[] texts, int count, int seed, float baseSize,
-        SKTypeface typeface, float left, float top, float right, float bottom)
+        SKTypeface typeface, float left, float top, float right, float bottom,
+        IReadOnlyList<string?>? emojis = null)
     {
         if (count == 0)
         {
             return new Placed[texts.Length];
         }
 
-        var key = LayoutKeyOf(texts, seed, baseSize, typeface, left, top, right, bottom);
+        var key = LayoutKeyOf(texts, seed, baseSize, typeface, left, top, right, bottom, emojis);
 
         lock (LayoutGate)
         {
@@ -222,7 +225,7 @@ internal static class ScatterRenderer
             }
         }
 
-        var placed = BuildLayout(texts, count, seed, baseSize, typeface, left, top, right, bottom);
+        var placed = BuildLayout(texts, count, seed, baseSize, typeface, left, top, right, bottom, emojis);
 
         lock (LayoutGate)
         {
@@ -238,7 +241,8 @@ internal static class ScatterRenderer
     }
 
     private static LayoutKey LayoutKeyOf(string[] texts, int seed, float baseSize,
-        SKTypeface typeface, float left, float top, float right, float bottom)
+        SKTypeface typeface, float left, float top, float right, float bottom,
+        IReadOnlyList<string?>? emojis = null)
     {
         var hash = 1469598103934665603UL;
         foreach (var text in texts)
@@ -252,6 +256,26 @@ internal static class ScatterRenderer
             hash = (hash ^ '\u0001') * 1099511628211UL;
         }
 
+        if (emojis is not null)
+        {
+            foreach (var emoji in emojis)
+            {
+                if (emoji is not null)
+                {
+                    foreach (var ch in emoji)
+                    {
+                        hash = (hash ^ ch) * 1099511628211UL;
+                    }
+                }
+
+                hash = (hash ^ '\u0001') * 1099511628211UL;
+            }
+        }
+        else
+        {
+            hash = (hash ^ '\u0002') * 1099511628211UL;
+        }
+
         return new LayoutKey(
             hash,
             seed,
@@ -262,7 +286,8 @@ internal static class ScatterRenderer
     }
 
     private static Placed[] BuildLayout(string[] texts, int count, int seed, float baseSize,
-        SKTypeface typeface, float left, float top, float right, float bottom)
+        SKTypeface typeface, float left, float top, float right, float bottom,
+        IReadOnlyList<string?>? emojis = null)
     {
         var placed = new Placed[texts.Length];
         if (count == 0)
@@ -295,10 +320,11 @@ internal static class ScatterRenderer
             size = Math.Max(18f, size);
 
             // A word never exceeds the safe stage: shrink it rather than let it clip.
+            var emoji = emojis?[i];
             var maxWidth = width * 0.94f;
             var measure = RenderCache.Font(typeface, size, subpixelEdging: false);
             var ink = TextShaping.InkBounds(text, measure);
-            var natural = ink.Width + size * PadXEm * 2f;
+            var natural = ink.Width + SemanticEmoji.EmojiExtra(emoji, size) + size * PadXEm * 2f;
             if (natural <= 0f)
             {
                 continue;
@@ -312,7 +338,7 @@ internal static class ScatterRenderer
             size = Math.Max(18f, size);
             var font = RenderCache.Font(typeface, size);
             ink = TextShaping.InkBounds(text, font);
-            var boxWidth = ink.Width + size * PadXEm * 2f;
+            var boxWidth = ink.Width + SemanticEmoji.EmojiExtra(emoji, size) + size * PadXEm * 2f;
             var boxHeight = ink.Height + size * PadYEm * 2f;
 
             // The tilt is part of the footprint: pad the box by the rotation's overhang.
@@ -525,6 +551,8 @@ internal static class ScatterRenderer
         var font = RenderCache.Font(typeface, size);
         using var paint = new SKPaint { IsAntialias = true, Color = WithAlpha(OffWhite, alpha) };
         var ink = TextShaping.InkBounds(text, font);
+        var emoji = style is not null ? SemanticEmoji.Resolve(style, text, lineIndex, wordIndex) : null;
+        var emojiExtra = SemanticEmoji.EmojiExtra(emoji, size);
 
         canvas.Save();
         canvas.Translate(center.X, center.Y);
@@ -532,12 +560,13 @@ internal static class ScatterRenderer
         canvas.Scale(scale, scale);
         // Align by the shaped ink box, not the advance width: Devanagari bearings skew the advance.
         var baseline = -(ink.Top + ink.Bottom) / 2f;
-        TextShaping.Draw(canvas, text, -ink.Width / 2f, baseline,
+        var textX = -ink.Width / 2f - emojiExtra / 2f;
+        TextShaping.Draw(canvas, text, textX, baseline,
             SKTextAlign.Left, font, paint);
-        if (style is not null)
+        if (emoji is not null)
         {
-            SemanticEmoji.DrawSuperscribed(canvas, style, text, lineIndex, wordIndex,
-                ink.Width / 2f, baseline, size, alpha);
+            SemanticEmoji.DrawInline(canvas, emoji, textX + ink.Width + SemanticEmoji.EmojiGap(size),
+                baseline, size, alpha);
         }
         canvas.Restore();
     }
@@ -550,9 +579,11 @@ internal static class ScatterRenderer
         var font = RenderCache.Font(typeface, size);
         var ink = TextShaping.InkBounds(text, font);
         var textWidth = ink.Width;
+        var emoji = style is not null ? SemanticEmoji.Resolve(style, text, lineIndex, wordIndex) : null;
+        var emojiExtra = SemanticEmoji.EmojiExtra(emoji, size);
         var padX = size * PadXEm;
         var padY = size * PadYEm;
-        var boxWidth = textWidth + padX * 2f;
+        var boxWidth = textWidth + emojiExtra + padX * 2f;
         var boxHeight = ink.Height + padY * 2f;
 
         canvas.Save();
@@ -581,12 +612,13 @@ internal static class ScatterRenderer
 
         using var inkPaint = new SKPaint { IsAntialias = true, Color = WithAlpha(BadgeText, alpha) };
         var baseline = -(ink.Top + ink.Bottom) / 2f;
-        TextShaping.Draw(canvas, text, -textWidth / 2f, baseline,
+        var textX = -textWidth / 2f - emojiExtra / 2f;
+        TextShaping.Draw(canvas, text, textX, baseline,
             SKTextAlign.Left, font, inkPaint);
-        if (style is not null)
+        if (emoji is not null)
         {
-            SemanticEmoji.DrawSuperscribed(canvas, style, text, lineIndex, wordIndex,
-                textWidth / 2f, baseline, size, alpha);
+            SemanticEmoji.DrawInline(canvas, emoji, textX + textWidth + SemanticEmoji.EmojiGap(size),
+                baseline, size, alpha);
         }
         canvas.Restore();
     }

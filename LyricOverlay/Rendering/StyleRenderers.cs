@@ -298,8 +298,14 @@ internal static class StyleRenderers
             baseY + (float)Math.Sin((x - left) / span * Math.PI * 2.0 + phase) * amplitude;
 
         // Labels are measured first: their widths set the branch points along the stem.
+        var emojis = new string?[count];
+        for (var i = 0; i < count; i++)
+        {
+            emojis[i] = SemanticEmoji.Resolve(ctx.Style, ctx.Words[i].Text, ctx.LineIndex, i);
+        }
+
         var size = Math.Max(11f, 14f * scale);
-        var widths = MeasureWords(ctx.Bold, ctx.Words, size);
+        var widths = MeasureWords(ctx.Bold, ctx.Words, size, emojis);
         var gap = 16f;
         var available = ctx.Width * 0.84f;
         var total = widths.Sum() + gap * (count - 1) + ActiveExtra(widths, active);
@@ -309,7 +315,7 @@ internal static class StyleRenderers
             var fit = available / total;
             size = Math.Max(9f, size * fit);
             gap = Math.Max(7f, gap * fit);
-            widths = MeasureWords(ctx.Bold, ctx.Words, size);
+            widths = MeasureWords(ctx.Bold, ctx.Words, size, emojis);
             total = widths.Sum() + gap * (count - 1) + ActiveExtra(widths, active);
         }
 
@@ -489,14 +495,18 @@ internal static class StyleRenderers
 
                 var fontSize = isActive ? size * 1.40f : size;
                 var font = RenderCache.Font(ctx.Bold, fontSize);
-                var half = font.MeasureText(ctx.Words[i].Text) / 2f + 8f;
+                var textWidth = font.MeasureText(ctx.Words[i].Text);
+                var emoji = emojis[i];
+                var emojiExtra = SemanticEmoji.EmojiExtra(emoji, fontSize);
+                var half = (textWidth + emojiExtra) / 2f + 8f;
                 var labelX = Math.Clamp(tips[i].X, half, ctx.Width - half);
                 var baseline = Math.Clamp(tips[i].Y + fontSize * 0.35f, fontSize + 4f, ctx.Height - 8f);
+                var textCenterX = labelX - emojiExtra / 2f;
 
                 if (isActive)
                 {
                     labelGlow.Color = WithAlpha(SKColors.White, ctx.Alpha * ease * grow * 0.55f);
-                    ctx.Canvas.DrawText(ctx.Words[i].Text, labelX, baseline, SKTextAlign.Center, font, labelGlow);
+                    ctx.Canvas.DrawText(ctx.Words[i].Text, textCenterX, baseline, SKTextAlign.Center, font, labelGlow);
                     label.Color = WithAlpha(ctx.Style.Highlight, ctx.Alpha * ease * grow);
                 }
                 else
@@ -505,11 +515,14 @@ internal static class StyleRenderers
                     label.Color = WithAlpha(ctx.Style.Text, ctx.Alpha * ease * grow * (sung ? 0.55f : 0.30f));
                 }
 
-                ctx.Canvas.DrawText(ctx.Words[i].Text, labelX, baseline, SKTextAlign.Center, font, label);
+                ctx.Canvas.DrawText(ctx.Words[i].Text, textCenterX, baseline, SKTextAlign.Center, font, label);
 
-                var wordAlpha = ctx.Alpha * ease * grow * (isActive ? 1f : (ctx.Words[i].FillAt(ctx.PositionMs) > 0 ? 0.55f : 0.30f));
-                var wordRightX = labelX + font.MeasureText(ctx.Words[i].Text) / 2f;
-                SemanticEmoji.DrawSuperscribed(ctx.Canvas, ctx.Style, ctx.Words[i].Text, ctx.LineIndex, i, wordRightX, baseline, fontSize, wordAlpha);
+                if (emoji is not null)
+                {
+                    var wordAlpha = ctx.Alpha * ease * grow * (isActive ? 1f : (ctx.Words[i].FillAt(ctx.PositionMs) > 0 ? 0.55f : 0.30f));
+                    var emojiX = textCenterX + textWidth / 2f + SemanticEmoji.EmojiGap(fontSize);
+                    SemanticEmoji.DrawInline(ctx.Canvas, emoji, emojiX, baseline, fontSize, wordAlpha);
+                }
             }
         }
     }
@@ -979,16 +992,18 @@ internal static class StyleRenderers
         var font = RenderCache.Font(typeface, size);
         var metrics = font.Metrics;
         var width = TextShaping.Measure(text, font);
-        var x = centerX - width / 2f;
+        var emoji = style is not null ? SemanticEmoji.Resolve(style, text, lineIndex, wordIndex) : null;
+        var total = width + SemanticEmoji.EmojiExtra(emoji, size);
+        var x = centerX - total / 2f;
         var baseline = centerY - (metrics.Ascent + metrics.Descent) / 2f;
 
         using var basePaint = new SKPaint { IsAntialias = true, Color = WithAlpha(color, alpha * 0.55f) };
         TextShaping.Draw(canvas, text, x, baseline, SKTextAlign.Left, font, basePaint);
 
-        if (style is not null)
+        if (emoji is not null)
         {
-            SemanticEmoji.DrawSuperscribed(canvas, style, text, lineIndex, wordIndex,
-                x + width, baseline, size, fill > 0f ? alpha : alpha * 0.55f);
+            SemanticEmoji.DrawInline(canvas, emoji, x + width + SemanticEmoji.EmojiGap(size),
+                baseline, size, fill > 0f ? alpha : alpha * 0.55f);
         }
 
         if (fill <= 0f)
@@ -1067,13 +1082,15 @@ internal static class StyleRenderers
         active >= 0 && active < widths.Length ? widths[active] * 0.4f : 0f;
 
     /// <summary>Word widths at one size, for laying labels out without collisions.</summary>
-    private static float[] MeasureWords(SKTypeface typeface, IReadOnlyList<TimedWord> words, float size)
+    private static float[] MeasureWords(SKTypeface typeface, IReadOnlyList<TimedWord> words, float size,
+        IReadOnlyList<string?>? emojis = null)
     {
         var font = RenderCache.Font(typeface, size, subpixelEdging: false);
         var widths = new float[words.Count];
         for (var i = 0; i < words.Count; i++)
         {
-            widths[i] = font.MeasureText(words[i].Text);
+            widths[i] = font.MeasureText(words[i].Text) +
+                        (emojis is not null ? SemanticEmoji.EmojiExtra(emojis[i], size) : 0f);
         }
 
         return widths;
