@@ -290,8 +290,14 @@ internal static class SemanticEmoji
             return;
         }
 
-        var emojiSize = Math.Max(10f, wordSize * 0.48f);
-        var emojiFont = RenderCache.Font(TextFonts.Emoji(), emojiSize);
+        var emojiTypeface = TextFonts.Emoji();
+        if (emojiTypeface is null)
+        {
+            return; // no color emoji font on this system: skip instead of drawing tofu
+        }
+
+        var emojiSize = Math.Max(12f, wordSize * 0.62f);
+        var emojiFont = RenderCache.Font(emojiTypeface, emojiSize);
         using var paint = new SKPaint
         {
             IsAntialias = true,

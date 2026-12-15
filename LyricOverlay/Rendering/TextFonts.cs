@@ -27,19 +27,27 @@ internal static class TextFonts
 
     private static SKTypeface? _mono;
     private static SKTypeface? _emoji;
+    private static bool _emojiResolved;
 
     /// <summary>
-    /// Cached emoji typeface ("Segoe UI Emoji") with a <see cref="SKTypeface.Default"/> fallback.
+    /// Cached emoji typeface ("Segoe UI Emoji"), or null when the system has no color
+    /// emoji font — callers skip emoji then instead of drawing tofu boxes. Mirrors
+    /// <see cref="Mono"/>: FromFamilyName answers with a substitute face for an unknown
+    /// family, so the family name has to come back unchanged to count as installed.
     /// </summary>
-    public static SKTypeface Emoji()
+    public static SKTypeface? Emoji()
     {
-        if (_emoji is not null)
+        if (_emojiResolved)
         {
             return _emoji;
         }
 
+        _emojiResolved = true;
         var face = SKTypeface.FromFamilyName("Segoe UI Emoji", SKFontStyle.Normal);
-        return _emoji = face ?? SKTypeface.Default;
+        return _emoji = face is not null &&
+            string.Equals(face.FamilyName, "Segoe UI Emoji", StringComparison.OrdinalIgnoreCase)
+            ? face
+            : null;
     }
 
     /// <summary>
