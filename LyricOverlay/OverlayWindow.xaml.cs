@@ -36,6 +36,9 @@ public partial class OverlayWindow : Window
     private readonly DispatcherTimer _poller = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _animator = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly CancellationTokenSource _shutdownCts = new();
+    private volatile bool _shuttingDown;
+
+    internal bool IsShuttingDown => _shuttingDown;
 
     private PlaybackSnapshot? _snapshot;
     private LyricsResult? _lyricsResult;
@@ -103,12 +106,18 @@ public partial class OverlayWindow : Window
         _updates = new UpdateController(UpdateServices.Create(), QuitApp);
 
         Loaded += OnLoaded;
+        Application.Current.SessionEnding += (_, _) =>
+        {
+            _shuttingDown = true;
+            _shutdownCts.Cancel();
+        };
         Closed += (_, _) =>
         {
+            _shuttingDown = true;
+            _shutdownCts.Cancel();
             _poller.Stop();
             _animator.Stop();
             _fade.Stop();
-            _shutdownCts.Dispose();
             _foregroundWatch?.Dispose();
             _foregroundWatch = null;
             ScreenAwake.Release();
@@ -429,9 +438,14 @@ public partial class OverlayWindow : Window
 
     private void QuitApp()
     {
+        if (_shuttingDown)
+        {
+            return;
+        }
+
+        _shuttingDown = true;
         Log.Info("quit requested");
         _shutdownCts.Cancel();
-        _studio?.MarkShuttingDown();
         ScreenAwake.Release();
         Application.Current.Shutdown();
     }
@@ -468,6 +482,11 @@ public partial class OverlayWindow : Window
     /// </summary>
     internal void OpenStudio()
     {
+        if (_shuttingDown)
+        {
+            return;
+        }
+
         if (_studio is null)
         {
             var studio = new StudioWindow(this);

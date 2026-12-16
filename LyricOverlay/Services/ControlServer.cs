@@ -92,14 +92,7 @@ public sealed class ControlServer : IDisposable
 
     public void Dispose()
     {
+        // Shutdown must never block; the loop thread is background and process exit reaps it.
         _stop.Cancel();
-        try
-        {
-            _thread?.Join(400);
-        }
-        catch
-        {
-            // Shutdown must never block.
-        }
     }
 }
