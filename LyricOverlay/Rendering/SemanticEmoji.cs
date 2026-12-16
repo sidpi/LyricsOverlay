@@ -891,7 +891,7 @@ internal static class SemanticEmoji
     private static readonly Dictionary<string, string> MapRoman = BuildRomanIndex(Map);
     private static readonly Dictionary<string, string> PhraseRoman = BuildRomanIndex(Phrases);
     private static readonly Dictionary<string, (string Mood, double Weight)> MoodRoman = BuildRomanIndex(MoodLexicon);
-    private static readonly (string Key, string Emoji)[] SubstringKeys = BuildSubstringKeys();
+    private static readonly (string Match, string Key, string Emoji)[] SubstringKeys = BuildSubstringKeys();
     private static readonly (string Key, (string Mood, double Weight) Entry)[] MoodSubstringKeys = BuildMoodSubstringKeys();
     private static readonly Dictionary<string, string> MapRomanIndex = BuildRomanIndex(Map);
     private static readonly Dictionary<string, string> PhrasesRomanIndex = BuildPhraseRomanIndex(Phrases);
@@ -965,7 +965,7 @@ internal static class SemanticEmoji
         return index;
     }
 
-    public static string? ForWord(string? word)
+    private static (string Emoji, string Key)? LookupSingle(string? word)
     {
         var norm = Normalize(word);
         if (norm.Length == 0)
@@ -973,20 +973,26 @@ internal static class SemanticEmoji
             return null;
         }
 
-        return TryLookupStemmed(norm, Map, out var emoji, MapRoman) ? emoji : null;
+        return TryLookupStemmed(norm, Map, out var emoji, out var key, MapRoman)
+            ? (emoji, key)
+            : null;
     }
 
+    public static string? ForWord(string? word) => LookupSingle(word)?.Emoji;
+
     private static bool TryLookupStemmed<T>(string norm, Dictionary<string, T> dict, out T value,
-        Dictionary<string, T>? romanIndex = null)
+        out string key, Dictionary<string, T>? romanIndex = null)
     {
         if (dict.TryGetValue(norm, out value!))
         {
+            key = norm;
             return true;
         }
 
         if (norm.Length > 3 && norm.EndsWith("ies", StringComparison.Ordinal) &&
             dict.TryGetValue(norm[..^3] + "y", out value!))
         {
+            key = norm[..^3] + "y";
             return true;
         }
 
@@ -1000,6 +1006,7 @@ internal static class SemanticEmoji
                  stem.EndsWith("sh", StringComparison.Ordinal)) &&
                 dict.TryGetValue(stem, out value!))
             {
+                key = stem;
                 return true;
             }
         }
@@ -1008,14 +1015,21 @@ internal static class SemanticEmoji
             !norm.EndsWith("ss", StringComparison.Ordinal) &&
             dict.TryGetValue(norm[..^1], out value!))
         {
+            key = norm[..^1];
             return true;
         }
 
         if (norm.Length > 4 && norm.EndsWith("ing", StringComparison.Ordinal))
         {
             var stem = norm[..^3];
-            if (dict.TryGetValue(stem, out value!) || dict.TryGetValue(stem + "e", out value!))
+            if (dict.TryGetValue(stem, out value!))
             {
+                key = stem;
+                return true;
+            }
+            if (dict.TryGetValue(stem + "e", out value!))
+            {
+                key = stem + "e";
                 return true;
             }
         }
@@ -1023,13 +1037,20 @@ internal static class SemanticEmoji
         if (norm.Length > 3 && norm.EndsWith("ed", StringComparison.Ordinal))
         {
             var stem = norm[..^2];
-            if (dict.TryGetValue(stem, out value!) || dict.TryGetValue(stem + "e", out value!))
+            if (dict.TryGetValue(stem, out value!))
             {
+                key = stem;
+                return true;
+            }
+            if (dict.TryGetValue(stem + "e", out value!))
+            {
+                key = stem + "e";
                 return true;
             }
             if (stem.Length >= 2 && stem[^1] == stem[^2] &&
                 dict.TryGetValue(stem[..^1], out value!))
             {
+                key = stem[..^1];
                 return true;
             }
         }
@@ -1037,17 +1058,46 @@ internal static class SemanticEmoji
         if (romanIndex is not null && RomanVariantKey(norm) is { } roman &&
             romanIndex.TryGetValue(roman, out value!))
         {
+            key = roman;
             return true;
         }
 
         value = default!;
+        key = string.Empty;
         return false;
     }
 
+    /// <summary>
+    /// Legacy per-position gate kept for the single-word <see cref="Resolve"/> API; line
+    /// resolution uses <see cref="PassesOccurrenceGate"/> and intentionally diverges.
+    /// </summary>
     public static bool Allows(string? word, string emoji, int lineIndex, int wordIndex, string? density)
     {
         var normalized = Normalize(word);
         var input = $"{lineIndex}:{wordIndex}:{normalized}:{emoji}";
+
+        uint hash = 2166136261u;
+        foreach (var b in Encoding.UTF8.GetBytes(input))
+        {
+            hash ^= b;
+            hash *= 16777619u;
+        }
+
+        var u = hash / 4294967296.0;
+        var threshold = density?.ToLowerInvariant() switch
+        {
+            EmojiDensities.Low => 0.25,
+            EmojiDensities.High => 1.0,
+            _ => 0.5,
+        };
+
+        return u < threshold;
+    }
+
+    private static bool PassesOccurrenceGate(int lineIndex, string matchedKey, int occurrence,
+        string emoji, string? density)
+    {
+        var input = $"{lineIndex}:{matchedKey}:{occurrence}:{emoji}";
 
         uint hash = 2166136261u;
         foreach (var b in Encoding.UTF8.GetBytes(input))
@@ -1080,32 +1130,32 @@ internal static class SemanticEmoji
             : null;
     }
 
-    private static (string Key, string Emoji)[] BuildSubstringKeys()
+    private static (string Match, string Key, string Emoji)[] BuildSubstringKeys()
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var list = new List<(string Key, string Emoji, int Order)>();
-        void Add(string key, string emoji)
+        var list = new List<(string Match, string Key, string Emoji, int Order)>();
+        void Add(string match, string key, string emoji)
         {
-            if (key.Length == 0 || !seen.Add(key))
+            if (match.Length == 0 || !seen.Add(match))
             {
                 return;
             }
-            list.Add((key, emoji, list.Count));
+            list.Add((match, key, emoji, list.Count));
         }
 
         foreach (var (key, emoji) in Phrases)
         {
-            Add(key.Replace(" ", "", StringComparison.Ordinal), emoji);
+            Add(key.Replace(" ", "", StringComparison.Ordinal), key, emoji);
         }
         foreach (var (key, emoji) in Map)
         {
-            Add(key, emoji);
+            Add(key, key, emoji);
         }
 
         return list
-            .OrderByDescending(entry => entry.Key.Length)
+            .OrderByDescending(entry => entry.Match.Length)
             .ThenBy(entry => entry.Order)
-            .Select(entry => (entry.Key, entry.Emoji))
+            .Select(entry => (entry.Match, entry.Key, entry.Emoji))
             .ToArray();
     }
 
@@ -1184,6 +1234,29 @@ internal static class SemanticEmoji
         string LastTokenNorm,
         bool CjkMultiRune);
 
+    private static bool IsHangulSyllableToken(string? token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return false;
+        }
+
+        var count = 0;
+        var isHangul = false;
+        foreach (var rune in token.EnumerateRunes())
+        {
+            count++;
+            if (count > 1)
+            {
+                return false;
+            }
+            isHangul = rune.Value >= 0xAC00 && rune.Value <= 0xD7A3;
+        }
+        return count == 1 && isHangul;
+    }
+
+    private static bool IsDashChar(char ch) => ch == '-' || (ch >= '\u2010' && ch <= '\u2015');
+
     private static List<Unit> BuildUnits(IReadOnlyList<TimedWord> words, bool merge)
     {
         var units = new List<Unit>();
@@ -1193,6 +1266,7 @@ internal static class SemanticEmoji
         var lastToken = -1;
         var lastTokenNorm = string.Empty;
         var previousTokenSingleCjk = false;
+        var previousTokenHangul = false;
 
         void Flush()
         {
@@ -1215,37 +1289,66 @@ internal static class SemanticEmoji
             lastToken = -1;
             lastTokenNorm = string.Empty;
             previousTokenSingleCjk = false;
+            previousTokenHangul = false;
         }
 
         for (var i = 0; i < words.Count; i++)
         {
-            var tokenText = words[i].Text ?? string.Empty;
-            var tokenNorm = Normalize(tokenText);
-            if (tokenNorm.Length == 0)
+            var wordText = words[i].Text ?? string.Empty;
+            if (wordText.Length == 0)
             {
                 continue;
             }
 
-            var tokenIsSingleCjk = IsSingleCjkToken(tokenText);
-            var canAppend = firstToken >= 0 && merge &&
-                (words[i].Glued || (previousTokenSingleCjk && tokenIsSingleCjk));
-            if (!canAppend)
+            var partStart = 0;
+            var partIndex = 0;
+            for (var c = 0; c <= wordText.Length; c++)
             {
-                Flush();
-            }
+                if (c < wordText.Length && !IsDashChar(wordText[c]))
+                {
+                    continue;
+                }
 
-            if (firstToken < 0)
-            {
-                firstToken = i;
+                var partText = wordText[partStart..c];
+                var partGlued = partIndex == 0 && words[i].Glued;
+                partIndex++;
+                partStart = c + 1;
+
+                if (partText.Length == 0)
+                {
+                    continue;
+                }
+
+                var tokenNorm = Normalize(partText);
+                if (tokenNorm.Length == 0)
+                {
+                    continue;
+                }
+
+                var tokenIsSingleCjk = IsSingleCjkToken(partText);
+                var tokenIsHangul = IsHangulSyllableToken(partText);
+                var crossBoundaryCoalesce = previousTokenSingleCjk && tokenIsSingleCjk &&
+                    !previousTokenHangul && !tokenIsHangul;
+                var canAppend = firstToken >= 0 && merge && (partGlued || crossBoundaryCoalesce);
+                if (!canAppend)
+                {
+                    Flush();
+                }
+
+                if (firstToken < 0)
+                {
+                    firstToken = i;
+                }
+                lastToken = i;
+                lastTokenNorm = tokenNorm;
+                text.Append(partText);
+                for (var ch = 0; ch < partText.Length; ch++)
+                {
+                    charMap.Add(i);
+                }
+                previousTokenSingleCjk = tokenIsSingleCjk;
+                previousTokenHangul = tokenIsHangul;
             }
-            lastToken = i;
-            lastTokenNorm = tokenNorm;
-            text.Append(tokenText);
-            for (var c = 0; c < tokenText.Length; c++)
-            {
-                charMap.Add(i);
-            }
-            previousTokenSingleCjk = tokenIsSingleCjk;
         }
 
         Flush();
@@ -1289,6 +1392,13 @@ internal static class SemanticEmoji
 
         var blocked = new bool[units.Count];
         var anyMatched = false;
+        var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        int NextOccurrence(string key)
+        {
+            occurrences.TryGetValue(key, out var count);
+            occurrences[key] = count + 1;
+            return count;
+        }
 
         for (var u = 0; u < units.Count; u++)
         {
@@ -1302,11 +1412,11 @@ internal static class SemanticEmoji
             var pos = 0;
             while (pos < text.Length)
             {
-                (string Key, string Emoji)? match = null;
+                (string Match, string Key, string Emoji)? match = null;
                 foreach (var entry in SubstringKeys)
                 {
-                    if (pos + entry.Key.Length <= text.Length &&
-                        text.AsSpan(pos, entry.Key.Length).SequenceEqual(entry.Key.AsSpan()))
+                    if (pos + entry.Match.Length <= text.Length &&
+                        text.AsSpan(pos, entry.Match.Length).SequenceEqual(entry.Match.AsSpan()))
                     {
                         match = entry;
                         break;
@@ -1315,18 +1425,18 @@ internal static class SemanticEmoji
 
                 if (match is { } found)
                 {
-                    var endChar = pos + found.Key.Length - 1;
+                    var endChar = pos + found.Match.Length - 1;
                     var anchorToken = CharTokenAt(unit, endChar);
-                    var anchorNorm = Normalize(found.Key);
                     var negated = pos == 0 && u > 0 && IsNegator(units[u - 1].Norm);
+                    var occurrence = NextOccurrence(found.Key);
                     if (!negated &&
-                        Allows(anchorNorm, found.Emoji, lineIndex, anchorToken, style.EmojiDensity))
+                        PassesOccurrenceGate(lineIndex, found.Key, occurrence, found.Emoji, style.EmojiDensity))
                     {
                         result[anchorToken] = found.Emoji;
                         anyMatched = true;
                     }
                     blocked[u] = true;
-                    pos += found.Key.Length;
+                    pos += found.Match.Length;
                     continue;
                 }
                 pos++;
@@ -1344,6 +1454,7 @@ internal static class SemanticEmoji
 
             var matchedLen = 0;
             string? matchedEmoji = null;
+            string? matchedKey = null;
             var maxLen = Math.Min(4, units.Count - upos);
             for (var len = maxLen; len >= 2; len--)
             {
@@ -1356,6 +1467,7 @@ internal static class SemanticEmoji
                 {
                     matchedLen = len;
                     matchedEmoji = emoji;
+                    matchedKey = candidate;
                     break;
                 }
             }
@@ -1384,22 +1496,25 @@ internal static class SemanticEmoji
                     {
                         continue;
                     }
-                    if (PhraseRoman.TryGetValue(string.Join(' ', parts), out var emoji))
+                    var romanKey = string.Join(' ', parts);
+                    if (PhraseRoman.TryGetValue(romanKey, out var emoji))
                     {
                         matchedLen = len;
                         matchedEmoji = emoji;
+                        matchedKey = romanKey;
                         break;
                     }
                 }
             }
 
-            if (matchedEmoji is not null)
+            if (matchedEmoji is not null && matchedKey is not null)
             {
                 var negated = upos > 0 && IsNegator(units[upos - 1].Norm);
+                var occurrence = NextOccurrence(matchedKey);
                 if (!negated)
                 {
                     var anchor = units[upos + matchedLen - 1];
-                    if (Allows(anchor.LastTokenNorm, matchedEmoji, lineIndex, anchor.LastToken, style.EmojiDensity))
+                    if (PassesOccurrenceGate(lineIndex, matchedKey, occurrence, matchedEmoji, style.EmojiDensity))
                     {
                         result[anchor.LastToken] = matchedEmoji;
                         anyMatched = true;
@@ -1409,12 +1524,15 @@ internal static class SemanticEmoji
                 continue;
             }
 
-            var single = ForWord(units[upos].Norm);
-            if (single is not null &&
-                Allows(units[upos].LastTokenNorm, single, lineIndex, units[upos].LastToken, style.EmojiDensity))
+            var single = LookupSingle(units[upos].Norm);
+            if (single is { } hit)
             {
-                result[units[upos].LastToken] = single;
-                anyMatched = true;
+                var occurrence = NextOccurrence(hit.Key);
+                if (PassesOccurrenceGate(lineIndex, hit.Key, occurrence, hit.Emoji, style.EmojiDensity))
+                {
+                    result[units[upos].LastToken] = hit.Emoji;
+                    anyMatched = true;
+                }
             }
             upos++;
         }
@@ -1444,9 +1562,9 @@ internal static class SemanticEmoji
     {
         var scores = new Dictionary<string, double>(StringComparer.Ordinal);
         var maxContrib = new Dictionary<string, double>(StringComparer.Ordinal);
-        var bestAnchor = new Dictionary<string, (int OrigIndex, string Norm)>(StringComparer.Ordinal);
+        var bestAnchor = new Dictionary<string, (int OrigIndex, string HitKey)>(StringComparer.Ordinal);
 
-        void AddContribution(string mood, double weight, int anchorToken, string anchorNorm, bool negated)
+        void AddContribution(string mood, double weight, int anchorToken, string hitKey, bool negated)
         {
             if (negated)
             {
@@ -1469,7 +1587,7 @@ internal static class SemanticEmoji
             if (!maxContrib.TryGetValue(mood, out var prevMax) || weight > prevMax)
             {
                 maxContrib[mood] = weight;
-                bestAnchor[mood] = (anchorToken, anchorNorm);
+                bestAnchor[mood] = (anchorToken, hitKey);
             }
         }
 
@@ -1499,7 +1617,7 @@ internal static class SemanticEmoji
                     {
                         var endChar = pos + moodMatch.Key.Length - 1;
                         var anchorToken = CharTokenAt(unit, endChar);
-                        AddContribution(moodMatch.Entry.Mood, moodMatch.Entry.Weight, anchorToken, Normalize(moodMatch.Key), negated);
+                        AddContribution(moodMatch.Entry.Mood, moodMatch.Entry.Weight, anchorToken, moodMatch.Key, negated);
                         pos += moodMatch.Key.Length;
                         continue;
                     }
@@ -1508,9 +1626,9 @@ internal static class SemanticEmoji
                 continue;
             }
 
-            if (TryLookupStemmed(unit.Norm, MoodLexicon, out var moodEntry, MoodRoman))
+            if (TryLookupStemmed(unit.Norm, MoodLexicon, out var moodEntry, out var hitKey, MoodRoman))
             {
-                AddContribution(moodEntry.Mood, moodEntry.Weight, unit.LastToken, unit.LastTokenNorm, negated);
+                AddContribution(moodEntry.Mood, moodEntry.Weight, unit.LastToken, hitKey, negated);
             }
         }
 
@@ -1542,7 +1660,7 @@ internal static class SemanticEmoji
         }
 
         var anchor = bestAnchor[winner];
-        if (Allows(anchor.Norm, moodEmoji, lineIndex, anchor.OrigIndex, style.EmojiDensity))
+        if (PassesOccurrenceGate(lineIndex, anchor.HitKey, 0, moodEmoji, style.EmojiDensity))
         {
             result[anchor.OrigIndex] = moodEmoji;
         }
