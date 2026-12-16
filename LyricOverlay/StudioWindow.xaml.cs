@@ -30,6 +30,7 @@ public partial class StudioWindow : Window
     private readonly OverlayWindow _overlay;
     private readonly DispatcherTimer _push = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _ready;
+    private bool _browserClosed;
 
     public StudioWindow(OverlayWindow overlay)
     {
@@ -52,6 +53,7 @@ public partial class StudioWindow : Window
 
     private void DisposeBrowser()
     {
+        _browserClosed = true;
         _push.Stop();
         _ready = false;
 
@@ -60,6 +62,14 @@ public partial class StudioWindow : Window
             if (Web.CoreWebView2 is { } core)
             {
                 core.WebMessageReceived -= OnMessage;
+            }
+
+            if (_overlay.IsShuttingDown)
+            {
+                // Process exit reaps the WebView2 browser child; synchronous Web.Dispose() on
+                // the UI thread during app shutdown waits on the browser process and freezes.
+                Log.Info("studio webview dispose skipped (app shutdown)");
+                return;
             }
 
             Web.Dispose();
@@ -114,7 +124,18 @@ public partial class StudioWindow : Window
     {
         try
         {
-            await Web.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
+            var env = await WebViewEnvironment.GetAsync();
+            if (_browserClosed || _overlay.IsShuttingDown)
+            {
+                return;
+            }
+
+            await Web.EnsureCoreWebView2Async(env);
+            if (_browserClosed || _overlay.IsShuttingDown)
+            {
+                return;
+            }
+
             var core = Web.CoreWebView2;
             var devUrl = Environment.GetEnvironmentVariable("LYRICOVERLAY_STUDIO_DEV");
             var development = !string.IsNullOrWhiteSpace(devUrl);
