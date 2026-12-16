@@ -211,7 +211,7 @@ export const PHRASE_EMOJI: Record<string, string> = {
   "raise a glass": "🥂",
   "cheers to": "🥂",
   "let's dance": "💃",
-  "dance all night": "🪩",
+  "dance all night": "🎉",
   "happy birthday": "🎂",
   "best day ever": "🎉",
   "pop the champagne": "🍾",
@@ -277,7 +277,7 @@ export const PHRASE_EMOJI: Record<string, string> = {
   "every time": "🔁",
   "looking for": "🔍",
   "to find": "🔍",
-  "all night": "🪩",
+  "all night": "🎉",
   "tired of": "😩",
   "the world": "🌍",
   "the light": "🌟",
@@ -299,6 +299,13 @@ export const PHRASE_EMOJI: Record<string, string> = {
   "dream with me": "💫",
   "my baby": "🥰",
   "looking back": "💭",
+  "music in my life": "🎵",
+  "shine your light": "✨",
+  "fade away": "🍂",
+  "see the light": "🌟",
+  "oh baby": "🥰",
+  "take me home": "🏡",
+  "the darkness": "🌑",
 };
 
 const THRESHOLDS: Record<EmojiDensity, number> = { low: 0.25, medium: 0.5, high: 1.0 };
@@ -380,6 +387,85 @@ const NEGATORS = new Set(["no", "not", "never", "without", "hardly", "barely", "
 
 const isNegator = (token: string): boolean => NEGATORS.has(token) || token.endsWith("n't");
 
+export type Mood = "joy" | "sad" | "love" | "lonely" | "hope" | "anger" | "peace" | "nostalgia" | "energy";
+
+/** Whole-line feeling lexicon: each word contributes a weighted mood. */
+export const MOOD_LEXICON: Record<string, { mood: Mood; weight: number }> = {
+  gone: { mood: "sad", weight: 1 },
+  found: { mood: "hope", weight: 1 },
+  wild: { mood: "energy", weight: 1 },
+  fade: { mood: "sad", weight: 1 },
+  fading: { mood: "sad", weight: 1 },
+  missing: { mood: "sad", weight: 2 },
+  chasing: { mood: "energy", weight: 1 },
+  scared: { mood: "sad", weight: 1 },
+  empty: { mood: "sad", weight: 2 },
+  golden: { mood: "joy", weight: 1 },
+  memory: { mood: "nostalgia", weight: 2 },
+  yesterday: { mood: "nostalgia", weight: 1 },
+  darkness: { mood: "sad", weight: 1 },
+  silence: { mood: "peace", weight: 1 },
+  shame: { mood: "sad", weight: 1 },
+  cursed: { mood: "sad", weight: 1 },
+  tomorrow: { mood: "hope", weight: 1 },
+  proud: { mood: "joy", weight: 1 },
+  hurt: { mood: "sad", weight: 2 },
+};
+
+const MOOD_EMOJI: Record<Mood, string> = {
+  joy: "😊",
+  sad: "😢",
+  love: "❤️",
+  lonely: "🥺",
+  hope: "🌈",
+  anger: "😠",
+  peace: "🕊️",
+  nostalgia: "💭",
+  energy: "⚡",
+};
+
+const NEGATED_MOOD: Partial<Record<Mood, Mood>> = {
+  joy: "sad",
+  hope: "lonely",
+  love: "sad",
+  sad: "peace",
+  lonely: "peace",
+};
+
+/** Lexicon candidates for a normalized token, in the shared stemming order. */
+const moodCandidates = (norm: string): string[] => {
+  const candidates = [norm];
+
+  if (norm.endsWith("ies") && norm.length > 3) {
+    candidates.push(`${norm.slice(0, -3)}y`);
+  }
+
+  if (norm.endsWith("s") && norm.length > 1) {
+    candidates.push(norm.slice(0, -1));
+  }
+
+  if (norm.endsWith("ing") && norm.length > 3) {
+    const stem = norm.slice(0, -3);
+    candidates.push(stem, `${stem}e`);
+  }
+
+  if (norm.endsWith("ed") && norm.length > 2) {
+    const stem = norm.slice(0, -2);
+    candidates.push(stem, `${stem}e`);
+    if (/([bcdfghjklmnpqrstvwxyz])\1$/.test(stem)) candidates.push(stem.slice(0, -1));
+  }
+
+  return candidates;
+};
+
+const moodForToken = (norm: string): { mood: Mood; weight: number } | null => {
+  for (const candidate of moodCandidates(norm)) {
+    const hit = MOOD_LEXICON[candidate];
+    if (hit) return hit;
+  }
+  return null;
+};
+
 const passesDensityGate = (
   lineIndex: number,
   anchorIndex: number,
@@ -445,6 +531,60 @@ export const resolveLineEmojis = (
       result[entry.originalIndex] = single;
     }
     i += 1;
+  }
+
+  const allNull = result.reduce<boolean>((acc, emoji) => acc && emoji === null, true);
+
+  if (allNull) {
+    const scores = new Map<Mood, number>();
+    const contributions = new Map<
+      Mood,
+      { compressedIndex: number; originalIndex: number; weight: number; norm: string }[]
+    >();
+
+    compressed.forEach((entry, compressedIndex) => {
+      const hit = moodForToken(entry.norm);
+      if (!hit) return;
+
+      const negated = compressedIndex > 0 && isNegator(compressed[compressedIndex - 1].norm);
+      let mood = hit.mood;
+      if (negated) {
+        const flipped = NEGATED_MOOD[mood];
+        if (!flipped) return;
+        mood = flipped;
+      }
+
+      scores.set(mood, (scores.get(mood) ?? 0) + hit.weight);
+      const list = contributions.get(mood) ?? [];
+      list.push({ compressedIndex, originalIndex: entry.originalIndex, weight: hit.weight, norm: entry.norm });
+      contributions.set(mood, list);
+    });
+
+    let winner: Mood | null = null;
+    let winnerScore = 0;
+    let runnerUp = 0;
+    for (const [mood, score] of scores) {
+      if (score > winnerScore) {
+        runnerUp = winnerScore;
+        winner = mood;
+        winnerScore = score;
+      } else if (score > runnerUp) {
+        runnerUp = score;
+      }
+    }
+
+    if (winner && winnerScore >= 2 && winnerScore - runnerUp >= 1) {
+      const moodEmoji = MOOD_EMOJI[winner];
+      const list = contributions.get(winner) ?? [];
+      const maxWeight = Math.max(...list.map((contribution) => contribution.weight));
+      const anchor = list.find((contribution) => contribution.weight === maxWeight);
+      if (
+        anchor &&
+        passesDensityGate(lineIndex, anchor.compressedIndex, anchor.norm, moodEmoji, density)
+      ) {
+        result[anchor.originalIndex] = moodEmoji;
+      }
+    }
   }
 
   return result;
