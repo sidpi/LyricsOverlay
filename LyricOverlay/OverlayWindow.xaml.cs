@@ -438,16 +438,17 @@ public partial class OverlayWindow : Window
 
     private void QuitApp()
     {
-        if (_shuttingDown)
-        {
-            return;
-        }
-
+        if (_shuttingDown) return;
         _shuttingDown = true;
-        Log.Info("quit requested");
         _shutdownCts.Cancel();
+        Log.Info("quit requested");
         ScreenAwake.Release();
-        Application.Current.Shutdown();
+        try { _tray?.Dispose(); } catch { /* exit must not block */ }
+        // Fast exit: Application.Shutdown() closes windows serially on the UI thread and
+        // blocks for seconds in WebView2 host teardown / dispatcher drain (measured ~15s).
+        // Settings are saved eagerly on every change, so there is nothing to flush;
+        // process exit reaps the WebView2 browser child. Do NOT call Shutdown() here.
+        Environment.Exit(0);
     }
 
     private static int CurrentLineIndex(LrcDocument document, double positionMs)
