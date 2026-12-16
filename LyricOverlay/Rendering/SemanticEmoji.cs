@@ -1802,7 +1802,7 @@ internal static class SemanticEmoji
         return index;
     }
 
-    public static float EmojiGap(float wordSize) => Math.Max(2f, wordSize * 0.08f);
+    public static float EmojiGap(float wordSize) => Math.Max(2f, wordSize * 0.14f);
 
     public static float EmojiWidth(string? emoji, float wordSize)
     {

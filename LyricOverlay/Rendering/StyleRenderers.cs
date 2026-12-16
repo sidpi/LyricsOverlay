@@ -1002,7 +1002,9 @@ internal static class StyleRenderers
         var font = RenderCache.Font(typeface, size);
         var metrics = font.Metrics;
         var width = TextShaping.Measure(text, font);
-        var total = width + SemanticEmoji.EmojiExtra(emoji, size);
+        var inkRight = TextShaping.InkBounds(text, font).Right;
+        var textExtent = Math.Max(width, inkRight);
+        var total = textExtent + SemanticEmoji.EmojiExtra(emoji, size);
         var x = centerX - total / 2f;
         var baseline = centerY - (metrics.Ascent + metrics.Descent) / 2f;
 
@@ -1011,7 +1013,7 @@ internal static class StyleRenderers
 
         if (emoji is not null)
         {
-            SemanticEmoji.DrawInline(canvas, emoji, x + width + SemanticEmoji.EmojiGap(size),
+            SemanticEmoji.DrawInline(canvas, emoji, x + textExtent + SemanticEmoji.EmojiGap(size),
                 baseline, size, fill > 0f ? alpha : alpha * 0.55f);
         }
 

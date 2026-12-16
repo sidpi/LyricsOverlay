@@ -12,6 +12,7 @@ internal sealed class LineLayout
     public required float Space { get; init; }
     public required float LineWidth { get; init; }
     public required float[] Widths { get; init; }
+    public required float[] InkWidths { get; init; }
     public required float[] EmojiWidths { get; init; }
     public required SKFontMetrics Metrics { get; init; }
 }
@@ -63,8 +64,12 @@ internal static class LyricLayoutCache
         var totalEstimate = 0f;
         for (var i = 0; i < words.Count; i++)
         {
-            totalEstimate += TextShaping.Measure(words[i].Text, measureFont) +
-                             SemanticEmoji.EmojiExtra(emojis[i], baseSize) +
+            var wordWidth = TextShaping.Measure(words[i].Text, measureFont);
+            var emojiExtra = SemanticEmoji.EmojiExtra(emojis[i], baseSize);
+            var inkOverflow = emojiExtra > 0f
+                ? Math.Max(0f, TextShaping.InkBounds(words[i].Text, measureFont).Right - wordWidth)
+                : 0f;
+            totalEstimate += wordWidth + inkOverflow + emojiExtra +
                              (i > 0 && !words[i].Glued ? spaceEstimate : 0f);
         }
 
@@ -75,12 +80,16 @@ internal static class LyricLayoutCache
         var font = RenderCache.Font(typeface, size);
         var space = font.MeasureText(" ");
         var widths = new float[words.Count];
+        var inkWidths = new float[words.Count];
         var emojiWidths = new float[words.Count];
         var lineWidth = 0f;
         for (var i = 0; i < words.Count; i++)
         {
             widths[i] = TextShaping.Measure(words[i].Text, font);
-            emojiWidths[i] = SemanticEmoji.EmojiExtra(emojis[i], size);
+            inkWidths[i] = TextShaping.InkBounds(words[i].Text, font).Right;
+            var emojiExtra = SemanticEmoji.EmojiExtra(emojis[i], size);
+            var inkOverflow = emojiExtra > 0f ? Math.Max(0f, inkWidths[i] - widths[i]) : 0f;
+            emojiWidths[i] = inkOverflow + emojiExtra;
             lineWidth += widths[i] + emojiWidths[i] + (i > 0 && !words[i].Glued ? space : 0f);
         }
 
@@ -90,6 +99,7 @@ internal static class LyricLayoutCache
             Space = space,
             LineWidth = lineWidth,
             Widths = widths,
+            InkWidths = inkWidths,
             EmojiWidths = emojiWidths,
             Metrics = font.Metrics,
         };
@@ -98,6 +108,8 @@ internal static class LyricLayoutCache
     private static ulong Key(SKTypeface typeface, IReadOnlyList<TimedWord> words,
         IReadOnlyList<string?> emojis, float baseSize, float maxWidth)
     {
+        // InkWidths derives deterministically from (typeface, word text, fitted size),
+        // which are already covered by the key inputs below, so no key change is needed.
         var hash = 1469598103934665603UL;
 
         foreach (var ch in typeface.FamilyName ?? string.Empty)
