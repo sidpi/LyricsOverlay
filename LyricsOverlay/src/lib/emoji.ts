@@ -753,6 +753,91 @@ export const PHRASE_EMOJI: Record<string, string> = {
 
 const PHRASE_ROMAN_INDEX = buildRomanIndex(PHRASE_EMOJI);
 
+const isCjkCodePoint = (codePoint: number): boolean =>
+  (codePoint >= 0x1100 && codePoint <= 0x11ff) ||
+  (codePoint >= 0x3130 && codePoint <= 0x318f) ||
+  (codePoint >= 0xac00 && codePoint <= 0xd7af) ||
+  (codePoint >= 0x3040 && codePoint <= 0x30ff) ||
+  (codePoint >= 0x3400 && codePoint <= 0x4dbf) ||
+  (codePoint >= 0x4e00 && codePoint <= 0x9fff) ||
+  (codePoint >= 0xf900 && codePoint <= 0xfaff) ||
+  (codePoint >= 0xff66 && codePoint <= 0xff9d) ||
+  (codePoint >= 0xffa0 && codePoint <= 0xffdc) ||
+  (codePoint >= 0x20000 && codePoint <= 0x2fa1f);
+
+const isCjkOnly = (text: string): boolean => {
+  let hasCodePoint = false;
+  for (const ch of text) {
+    const codePoint = ch.codePointAt(0);
+    if (codePoint === undefined || !isCjkCodePoint(codePoint)) return false;
+    hasCodePoint = true;
+  }
+  return hasCodePoint;
+};
+
+const containsCjk = (text: string): boolean => {
+  for (const ch of text) {
+    const codePoint = ch.codePointAt(0);
+    if (codePoint !== undefined && isCjkCodePoint(codePoint)) return true;
+  }
+  return false;
+};
+
+const runeLength = (text: string): number => [...text].length;
+
+type CjkSubstringCandidate = {
+  match: string;
+  key: string;
+  emoji: string;
+  length: number;
+};
+
+const buildCjkSubstringSingles = (): CjkSubstringCandidate[] => {
+  const seen = new Set<string>();
+  const list: (CjkSubstringCandidate & { order: number })[] = [];
+  const add = (match: string, key: string, emoji: string): void => {
+    const length = runeLength(match);
+    if (length < 2 || seen.has(match)) return;
+    seen.add(match);
+    list.push({ match, key, emoji, length, order: list.length });
+  };
+
+  for (const [key, emoji] of Object.entries(PHRASE_EMOJI)) {
+    add(key.replace(/ /g, ""), key, emoji);
+  }
+  for (const [key, emoji] of Object.entries(SEMANTIC_EMOJI)) {
+    if (isCjkOnly(key)) {
+      add(key, key, emoji);
+    }
+  }
+
+  return list
+    .sort((a, b) => b.length - a.length || a.order - b.order)
+    .map(({ match, key, emoji, length }) => ({ match, key, emoji, length }));
+};
+
+const CJK_SUBSTRING_SINGLES = buildCjkSubstringSingles();
+
+const findCjkSingleSubstring = (norm: string): { emoji: string; key: string } | null => {
+  if (!containsCjk(norm)) return null;
+
+  let best: { candidate: CjkSubstringCandidate; index: number } | null = null;
+  for (const candidate of CJK_SUBSTRING_SINGLES) {
+    if (best && candidate.length < best.candidate.length) break;
+    const index = norm.indexOf(candidate.match);
+    if (index < 0) continue;
+    if (
+      !best ||
+      candidate.length > best.candidate.length ||
+      (candidate.length === best.candidate.length && index < best.index)
+    ) {
+      best = { candidate, index };
+    }
+  }
+
+  return best ? { emoji: best.candidate.emoji, key: best.candidate.key } : null;
+};
+
 const THRESHOLDS: Record<EmojiDensity, number> = { low: 0.25, medium: 0.5, high: 1.0 };
 
 /** Lowercase, trim, and drop non-letter/mark/digit edges while keeping internal apostrophes. */
@@ -763,12 +848,14 @@ export const normalizeWord = (word: string): string =>
     .toLowerCase()
     .replace(/^[^\p{L}\p{M}\p{N}\u200C\u200D]+|[^\p{L}\p{M}\p{N}\u200C\u200D]+$/gu, "");
 
-/** Strip common English inflections and return the first map hit. */
-export const semanticEmojiForWord = (word: string): string | null => {
+const lookupSemanticEmoji = (word: string): { emoji: string; key: string } | null => {
   const normalized = normalizeWord(word);
   if (!normalized) return null;
 
-  const hit = (candidate: string): string | null => SEMANTIC_EMOJI[candidate] ?? null;
+  const hit = (candidate: string): { emoji: string; key: string } | null => {
+    const emoji = SEMANTIC_EMOJI[candidate];
+    return emoji ? { emoji, key: candidate } : null;
+  };
 
   const exact = hit(normalized);
   if (exact) return exact;
@@ -806,12 +893,16 @@ export const semanticEmojiForWord = (word: string): string | null => {
 
   const roman = romanVariantKey(normalized);
   if (roman) {
-    const found = SEMANTIC_ROMAN_INDEX.get(roman);
-    if (found) return found;
+    const emoji = SEMANTIC_ROMAN_INDEX.get(roman);
+    if (emoji) return { emoji, key: roman };
   }
 
   return null;
 };
+
+/** Strip common English inflections and return the first map hit. */
+export const semanticEmojiForWord = (word: string): string | null =>
+  lookupSemanticEmoji(word)?.emoji ?? null;
 
 /** FNV-1a 32-bit over UTF-8 bytes, matching the backend's density draw. */
 const fnv1a = (input: string): number => {
@@ -823,19 +914,29 @@ const fnv1a = (input: string): number => {
   return hash >>> 0;
 };
 
-/** Stable per-position density draw; no flicker across re-renders or seeks. */
+const passesOccurrenceGate = (
+  lineIndex: number,
+  matchedKey: string,
+  occurrence: number,
+  emoji: string,
+  density: EmojiDensity,
+): boolean => {
+  const hash = fnv1a(`${lineIndex}:${matchedKey}:${occurrence}:${emoji}`);
+  return hash / 4294967296 < THRESHOLDS[density];
+};
+
+/** Legacy single-word API: occurrence is the caller's wordIndex. */
 export const emojiForWord = (
   word: string,
   lineIndex: number,
   wordIndex: number,
   density: EmojiDensity,
 ): string | null => {
-  const emoji = semanticEmojiForWord(word);
-  if (!emoji) return null;
-  const normalized = normalizeWord(word);
-  const hash = fnv1a(`${lineIndex}:${wordIndex}:${normalized}:${emoji}`);
-  const u = hash / 4294967296;
-  return u < THRESHOLDS[density] ? emoji : null;
+  const match = lookupSemanticEmoji(word);
+  if (!match) return null;
+  return passesOccurrenceGate(lineIndex, match.key, wordIndex, match.emoji, density)
+    ? match.emoji
+    : null;
 };
 
 const NEGATORS = new Set(["no", "not", "never", "without", "hardly", "barely", "ain't"]);
@@ -990,6 +1091,45 @@ export const MOOD_LEXICON: Record<string, { mood: Mood; weight: number }> = {
 
 const MOOD_ROMAN_INDEX = buildRomanIndex(MOOD_LEXICON);
 
+type MoodKeyCandidate = {
+  key: string;
+  mood: Mood;
+  weight: number;
+  length: number;
+  order: number;
+};
+
+const MOOD_SUBSTRING_KEYS: MoodKeyCandidate[] = Object.entries(MOOD_LEXICON)
+  .filter(([key]) => isCjkOnly(key))
+  .map(([key, entry], order) => ({
+    key,
+    mood: entry.mood,
+    weight: entry.weight,
+    length: runeLength(key),
+    order,
+  }))
+  .sort((a, b) => b.length - a.length || a.order - b.order);
+
+const findMoodSubstring = (norm: string): { mood: Mood; weight: number; key: string } | null => {
+  let best: { candidate: MoodKeyCandidate; index: number } | null = null;
+  for (const candidate of MOOD_SUBSTRING_KEYS) {
+    if (best && candidate.length < best.candidate.length) break;
+    const index = norm.indexOf(candidate.key);
+    if (index < 0) continue;
+    if (
+      !best ||
+      candidate.length > best.candidate.length ||
+      (candidate.length === best.candidate.length && index < best.index)
+    ) {
+      best = { candidate, index };
+    }
+  }
+
+  return best
+    ? { mood: best.candidate.mood, weight: best.candidate.weight, key: best.candidate.key }
+    : null;
+};
+
 const MOOD_EMOJI: Record<Mood, string> = {
   joy: "😊",
   sad: "😢",
@@ -1036,28 +1176,21 @@ const moodCandidates = (norm: string): string[] => {
   return candidates;
 };
 
-const moodForToken = (norm: string): { mood: Mood; weight: number } | null => {
+const moodForToken = (norm: string): { mood: Mood; weight: number; key: string } | null => {
   for (const candidate of moodCandidates(norm)) {
     const hit = MOOD_LEXICON[candidate];
-    if (hit) return hit;
+    if (hit) return { mood: hit.mood, weight: hit.weight, key: candidate };
   }
   const roman = romanVariantKey(norm);
   if (roman) {
     const hit = MOOD_ROMAN_INDEX.get(roman);
-    if (hit) return hit;
+    if (hit) return { mood: hit.mood, weight: hit.weight, key: roman };
+  }
+  if (containsCjk(norm)) {
+    const substring = findMoodSubstring(norm);
+    if (substring) return substring;
   }
   return null;
-};
-
-const passesDensityGate = (
-  lineIndex: number,
-  anchorIndex: number,
-  anchorNorm: string,
-  emoji: string,
-  density: EmojiDensity,
-): boolean => {
-  const hash = fnv1a(`${lineIndex}:${anchorIndex}:${anchorNorm}:${emoji}`);
-  return hash / 4294967296 < THRESHOLDS[density];
 };
 
 export const resolveLineEmojis = (
@@ -1075,18 +1208,36 @@ export const resolveLineEmojis = (
     if (norm) compressed.push({ norm, originalIndex });
   });
 
+  const occurrences = new Map<string, number>();
+  const nextOccurrence = (key: string): number => {
+    const count = occurrences.get(key) ?? 0;
+    occurrences.set(key, count + 1);
+    return count;
+  };
+
   let i = 0;
   while (i < compressed.length) {
     let matchedLen = 0;
     let matchedEmoji: string | null = null;
+    let matchedKey: string | null = null;
     for (let len = 4; len >= 2; len -= 1) {
       if (i + len > compressed.length) continue;
       const parts = compressed.slice(i, i + len).map((entry) => entry.norm);
       // CJK phrase keys are stored spaceless (BE substring matching); try both forms.
-      const phraseEmoji = PHRASE_EMOJI[parts.join(" ")] ?? PHRASE_EMOJI[parts.join("")];
-      if (phraseEmoji) {
+      const spacedKey = parts.join(" ");
+      const spacelessKey = parts.join("");
+      const spacedEmoji = PHRASE_EMOJI[spacedKey];
+      if (spacedEmoji) {
         matchedLen = len;
-        matchedEmoji = phraseEmoji;
+        matchedEmoji = spacedEmoji;
+        matchedKey = spacedKey;
+        break;
+      }
+      const spacelessEmoji = PHRASE_EMOJI[spacelessKey];
+      if (spacelessEmoji) {
+        matchedLen = len;
+        matchedEmoji = spacelessEmoji;
+        matchedKey = spacelessKey;
         break;
       }
     }
@@ -1101,23 +1252,26 @@ export const resolveLineEmojis = (
           parts.push(roman);
         }
         if (parts.length !== len) continue;
-        const phraseEmoji = PHRASE_ROMAN_INDEX.get(parts.join(" "));
+        const romanKey = parts.join(" ");
+        const phraseEmoji = PHRASE_ROMAN_INDEX.get(romanKey);
         if (phraseEmoji) {
           matchedLen = len;
           matchedEmoji = phraseEmoji;
+          matchedKey = romanKey;
           break;
         }
       }
     }
 
-    if (matchedEmoji && matchedLen > 0) {
+    if (matchedEmoji && matchedLen > 0 && matchedKey !== null) {
       const anchorIndex = i + matchedLen - 1;
       const anchor = compressed[anchorIndex];
+      const occurrence = nextOccurrence(matchedKey);
       const suppressedByNegation =
         !isNegator(compressed[i].norm) && i > 0 && isNegator(compressed[i - 1].norm);
       if (
         !suppressedByNegation &&
-        passesDensityGate(lineIndex, anchorIndex, anchor.norm, matchedEmoji, density)
+        passesOccurrenceGate(lineIndex, matchedKey, occurrence, matchedEmoji, density)
       ) {
         result[anchor.originalIndex] = matchedEmoji;
       }
@@ -1126,9 +1280,21 @@ export const resolveLineEmojis = (
     }
 
     const entry = compressed[i];
-    const single = semanticEmojiForWord(entry.norm) ?? PHRASE_EMOJI[entry.norm] ?? null;
-    if (single && passesDensityGate(lineIndex, i, entry.norm, single, density)) {
-      result[entry.originalIndex] = single;
+    const semantic = lookupSemanticEmoji(entry.norm);
+    let single = semantic?.emoji ?? PHRASE_EMOJI[entry.norm] ?? null;
+    let singleKey = semantic?.key ?? (single ? entry.norm : null);
+    if (!single) {
+      const substring = findCjkSingleSubstring(entry.norm);
+      if (substring) {
+        single = substring.emoji;
+        singleKey = substring.key;
+      }
+    }
+    if (single && singleKey !== null) {
+      const occurrence = nextOccurrence(singleKey);
+      if (passesOccurrenceGate(lineIndex, singleKey, occurrence, single, density)) {
+        result[entry.originalIndex] = single;
+      }
     }
     i += 1;
   }
@@ -1139,7 +1305,7 @@ export const resolveLineEmojis = (
     const scores = new Map<Mood, number>();
     const contributions = new Map<
       Mood,
-      { compressedIndex: number; originalIndex: number; weight: number; norm: string }[]
+      { compressedIndex: number; originalIndex: number; weight: number; norm: string; hitKey: string }[]
     >();
 
     compressed.forEach((entry, compressedIndex) => {
@@ -1156,7 +1322,13 @@ export const resolveLineEmojis = (
 
       scores.set(mood, (scores.get(mood) ?? 0) + hit.weight);
       const list = contributions.get(mood) ?? [];
-      list.push({ compressedIndex, originalIndex: entry.originalIndex, weight: hit.weight, norm: entry.norm });
+      list.push({
+        compressedIndex,
+        originalIndex: entry.originalIndex,
+        weight: hit.weight,
+        norm: entry.norm,
+        hitKey: hit.key,
+      });
       contributions.set(mood, list);
     });
 
@@ -1180,7 +1352,7 @@ export const resolveLineEmojis = (
       const anchor = list.find((contribution) => contribution.weight === maxWeight);
       if (
         anchor &&
-        passesDensityGate(lineIndex, anchor.compressedIndex, anchor.norm, moodEmoji, density)
+        passesOccurrenceGate(lineIndex, anchor.hitKey, 0, moodEmoji, density)
       ) {
         result[anchor.originalIndex] = moodEmoji;
       }
