@@ -170,6 +170,14 @@ internal static class SemanticEmoji
         ["baby"] = "👶",
         ["unstoppable"] = "🚀",
         ["soulmate"] = "💞",
+        ["afraid"] = "😨",
+        ["alone"] = "😔",
+        ["light"] = "💡",
+        ["lost"] = "🧭",
+        ["waiting"] = "⏳",
+        ["searching"] = "🔍",
+        ["memories"] = "💭",
+        ["stuck"] = "😖",
     };
 
     private static readonly Dictionary<string, string> Phrases = new(StringComparer.Ordinal)
@@ -286,6 +294,34 @@ internal static class SemanticEmoji
         ["calm down"] = "🌿",
         // Passion (1)
         ["heart on fire"] = "❤️‍🔥",
+        // Round 2 phrases (27)
+        ["i love you"] = "💕",
+        ["love me"] = "🥺",
+        ["every time"] = "🔁",
+        ["looking for"] = "🔍",
+        ["to find"] = "🔍",
+        ["all night"] = "🪩",
+        ["tired of"] = "😩",
+        ["the world"] = "🌍",
+        ["the light"] = "🌟",
+        ["the pain"] = "😣",
+        ["my soul"] = "💫",
+        ["come on"] = "🙌",
+        ["my love"] = "💖",
+        ["your light"] = "✨",
+        ["after rain"] = "🌈",
+        ["been waiting"] = "⏳",
+        ["i've been waiting"] = "⏳",
+        ["in love"] = "🥰",
+        ["run away"] = "💨",
+        ["close my eyes"] = "😌",
+        ["music in my soul"] = "🎶",
+        ["feel your love"] = "💞",
+        ["sunshine after rain"] = "🌈",
+        ["the sunshine after rain"] = "🌈",
+        ["dream with me"] = "💫",
+        ["my baby"] = "🥰",
+        ["looking back"] = "💭",
     };
 
     private static readonly HashSet<string> Negators = new(StringComparer.Ordinal)
