@@ -1,5 +1,37 @@
 export type EmojiDensity = "low" | "medium" | "high";
 
+/** Diacritic-stripped, spelling-collapsed key for latin tokens and phrases. */
+export const romanVariantKey = (token: string): string | null => {
+  let s = token.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!/^[a-z][a-z']*$/.test(s)) return null;
+  s = s.replace(/ph/g, "p");
+  s = s.replace(/([aeiou])\1+/g, "$1");
+  s = s.replace(/([bcdfghjklmnpqrstvwxyz])\1+/g, "$1");
+  if (s.length > 3) s = s.replace(/ou$/, "o");
+  if (s.length > 3) s = s.replace(/oh$/, "o");
+  return s;
+};
+
+const romanKeyForPhrase = (key: string): string | null => {
+  if (!/^[a-z][a-z' ]*$/.test(key)) return null;
+  const parts: string[] = [];
+  for (const token of key.split(" ")) {
+    const roman = romanVariantKey(token);
+    if (!roman) return null;
+    parts.push(roman);
+  }
+  return parts.join(" ");
+};
+
+const buildRomanIndex = <T>(source: Record<string, T>): Map<string, T> => {
+  const index = new Map<string, T>();
+  for (const [key, value] of Object.entries(source)) {
+    const roman = romanKeyForPhrase(key);
+    if (roman && !index.has(roman)) index.set(roman, value);
+  }
+  return index;
+};
+
 /** Fonts-safe single pictographs, shared verbatim with the backend. */
 export const SEMANTIC_EMOJI: Record<string, string> = {
   fire: "🔥",
@@ -186,7 +218,113 @@ export const SEMANTIC_EMOJI: Record<string, string> = {
   soul: "💫",
   together: "🤝",
   hate: "😠",
+  世界: "🌍",
+  寂寞: "🥺",
+  快樂: "😊",
+  孤單: "🥺",
+  永遠: "♾️",
+  一起: "🤝",
+  等待: "⏳",
+  相信: "🙏",
+  明白: "💡",
+  微笑: "😊",
+  回憶: "💭",
+  心裡: "💗",
+  一生: "♾️",
+  心中: "💗",
+  你我: "💞",
+  今天: "📅",
+  昨天: "💭",
+  勇敢: "💪",
+  生活: "🌱",
+  擁抱: "🤗",
+  眼淚: "😢",
+  未來: "🌅",
+  期待: "🌈",
+  流浪: "🍃",
+  明天: "🌅",
+  過去: "💭",
+  眼睛: "👀",
+  為何: "❓",
+  為什麼: "❓",
+  離開: "🚶",
+  "520": "💕",
+  "1314": "♾️",
+  いい: "👍",
+  いつも: "🔁",
+  また: "🔁",
+  今日: "📅",
+  きっと: "✨",
+  明日: "🌅",
+  忘れ: "🙈",
+  未来: "🔮",
+  いつ: "❓",
+  生き: "🌱",
+  いつか: "🌅",
+  二人: "👫",
+  想い: "💭",
+  ずっと: "♾️",
+  僕ら: "👥",
+  言葉: "💬",
+  ここ: "📍",
+  誰か: "👤",
+  日々: "📅",
+  自分: "👤",
+  一人: "🧍",
+  好き: "🫶",
+  大好き: "💗",
+  すき: "🫶",
+  だいすき: "💗",
+  suki: "🫶",
+  daisuki: "💗",
+  思い出: "📸",
+  そば: "📍",
+  どこ: "❓",
+  時間: "⏳",
+  もっと: "🔝",
+  見え: "👀",
+  気持ち: "💓",
+  伝え: "💬",
+  全て: "🌐",
+  思い: "💭",
+  आँखों: "👀",
+  रात: "🌙",
+  दिन: "☀️",
+  दुनिया: "🌍",
+  याद: "💭",
+  हाथ: "🤝",
+  दूर: "🛤️",
+  साथ: "🫂",
+  चाँद: "🌙",
+  मन: "💭",
+  raat: "🌙",
+  din: "☀️",
+  पास: "🫂",
+  yaad: "💭",
+  संग: "🤝",
+  जीने: "🌱",
+  जहाँ: "🌍",
+  곁에: "🫂",
+  사랑을: "💕",
+  그대: "💕",
+  함께: "🤝",
+  시간이: "⏳",
+  그댈: "💕",
+  혼자: "😔",
+  손을: "🤝",
+  사랑은: "💕",
+  맘을: "💗",
+  마음을: "💗",
+  사랑이: "💕",
+  눈물이: "😢",
+  爱情: "💘",
+  永远: "♾️",
+  拥抱: "🤗",
+  月亮: "🌙",
+  喜欢: "🫶",
 };
+
+const SEMANTIC_ROMAN_INDEX = buildRomanIndex(SEMANTIC_EMOJI);
 
 export const PHRASE_EMOJI: Record<string, string> = {
   "in love with": "🥰",
@@ -368,13 +506,262 @@ export const PHRASE_EMOJI: Record<string, string> = {
   "you're gone": "😢",
   "time to heal": "🩹",
   "follow your star": "🌟",
+  愛你: "💗",
+  我心: "💗",
+  愛是: "💗",
+  的雲: "☁️",
+  的月: "🌙",
+  我的心: "💗",
+  的思念: "💭",
+  的心: "💗",
+  你的天空: "🌤️",
+  我的天空: "🌤️",
+  的淚: "😢",
+  任寂寞: "🥺",
+  世界的另一邊: "🌍",
+  在世界的另一邊: "🌍",
+  濕的淚: "😢",
+  掛滿濕的淚: "😭",
+  灰的臉: "😔",
+  的歌: "🎵",
+  層層的思念: "💭",
+  飄流在世界: "🍃",
+  寂寞侵犯: "🥺",
+  任寂寞侵犯: "🥺",
+  一遍一遍: "🔁",
+  長長的思念: "💭",
+  劃著長長的思念: "💭",
+  冷的月: "🌙",
+  放逐在世界: "🚶",
+  寂寞佔據: "🥺",
+  任寂寞佔據: "🥺",
+  一夜一夜: "🌙",
+  深深的思念: "💭",
+  藏著深深的思念: "💭",
+  等待在世界: "⏳",
+  寂寞嬉笑: "🥺",
+  任寂寞嬉笑: "🥺",
+  一年一年: "⏳",
+  你的臉: "😊",
+  風中: "💨",
+  的風: "💨",
+  我想你: "😔",
+  但願: "🌈",
+  孤單的: "🥺",
+  記起: "💭",
+  的秘密: "🤫",
+  的路: "🛣️",
+  的夢: "💭",
+  心裡面: "💗",
+  的夜: "🌙",
+  的愛: "💗",
+  幸福的: "😊",
+  快樂的: "😊",
+  我願: "🌠",
+  的雨: "🌧️",
+  我笑: "😊",
+  的日子: "📅",
+  你的心: "💗",
+  我心裡面: "💗",
+  的痛: "😣",
+  原諒我: "🙏",
+  你心: "💗",
+  你的夢: "💭",
+  如風: "💨",
+  昨天的: "💭",
+  手を: "🤝",
+  探し: "🔍",
+  抱き: "🤗",
+  今日も: "📅",
+  強く: "💪",
+  笑って: "😊",
+  信じ: "🙏",
+  生きて: "🌱",
+  愛し: "💗",
+  泣い: "😢",
+  何も: "🚫",
+  目を: "👀",
+  心の: "💗",
+  見て: "👀",
+  僕らは: "👥",
+  今も: "⏳",
+  そばに: "📍",
+  夢を: "💭",
+  風に: "🍃",
+  知って: "🧠",
+  の心: "💗",
+  溢れ: "💧",
+  泣いて: "😢",
+  待って: "⏳",
+  見つめ: "👀",
+  を探し: "🔍",
+  あの日: "📅",
+  止ま: "🛑",
+  忘れない: "📌",
+  心に: "💗",
+  を探: "🔍",
+  いつまでも: "♾️",
+  気づ: "💡",
+  空に: "🌌",
+  歩い: "🚶",
+  知らない: "🤷",
+  ここに: "📍",
+  前に: "⏩",
+  大人に: "🧑",
+  消えて: "💨",
+  胸に: "💗",
+  恋を: "💘",
+  今は: "⏳",
+  の声: "🔊",
+  優しさ: "🥰",
+  優しく: "🥰",
+  忘れて: "🙈",
+  抱きしめ: "🤗",
+  一緒に: "👫",
+  手に: "✋",
+  "तू ही": "💕",
+  "मेरे दिल": "💖",
+  "दिल में": "❤️",
+  "आँखों में": "👀",
+  "दिल को": "❤️",
+  "दिल का": "❤️",
+  "दिल की": "❤️",
+  "tu hi": "💕",
+  "ये दिल": "💓",
+  "ये मन": "💭",
+  "tere bina": "💔",
+  "aankhon mein": "👀",
+  "तुम ही": "💕",
+  "दिल के": "❤️",
+  "दिल से": "💖",
+  "दिल मेरा": "💓",
+  "मैं तेरा": "💕",
+  "mere dil": "💖",
+  "होंठों पे": "💋",
+  "dil ki": "❤️",
+  "मेरा दिल": "💓",
+  "तेरे बिन": "💔",
+  "dil se": "💖",
+  "तेरे बिना": "💔",
+  "mera dil": "💓",
+  "राहों में": "🛤️",
+  "dil mera": "💓",
+  "प्रेम का": "💕",
+  "dil mein": "❤️",
+  "love you": "❤️",
+  "ये चाहत": "💘",
+  "दिल ने": "💓",
+  "तारों की": "✨",
+  "रात भी": "🌙",
+  "आजा रे": "🥺",
+  "प्यार में": "💕",
+  "चाहत का": "💘",
+  "रोम रोम": "🔥",
+  "प्यार की": "💕",
+  "तेरी आँखों": "👀",
+  "की छाँव": "🌿",
+  "dil ka": "❤️",
+  "मेरे दिल का": "💖",
+  "का दीया": "🪔",
+  "जुदाई का": "💔",
+  "मेरे पिया": "💕",
+  "अब आजा": "🥺",
+  "रे मेरे पिया": "💕",
+  "आजा रे मेरे पिया": "💕",
+  "tere bin": "💔",
+  "पिया अब आजा": "🥺",
+  "मेरे पिया अब आजा": "🥺",
+  "पिया अब आजा रे": "🥺",
+  "याद में": "💭",
+  "meri zindagi": "🌟",
+  "हो मेरे पिया": "💕",
+  "क्या पता": "🤷",
+  "meri jaan": "💖",
+  "ये चाहत का": "💘",
+  "सिलसिला ये चाहत का": "💘",
+  "ना मैंने बुझने दिया": "🔥",
+  "फ़ासला था": "💔",
+  "दूरी थी": "💔",
+  "फ़ासला था दूरी थी": "💔",
+  "जल रहे": "🔥",
+  "जल रहे थे": "🔥",
+  "जल रहे थे हम": "🔥",
+  "मिल गया": "🤝",
+  "dil ko": "❤️",
+  "मिल के": "🤝",
+  "मेरे संग": "🫂",
+  "जाने क्यूँ": "🤔",
+  "ओ पिया": "💕",
+  "ये दीया": "🪔",
+  "ओ पिया ये दीया": "🪔",
+  "जल रहा": "🔥",
+  "내 곁에": "🫂",
+  "내 맘": "💗",
+  "너의 곁에": "🫂",
+  "이 밤": "🌙",
+  "내 마음": "💗",
+  "너를 위해": "💕",
+  "내 맘을": "💗",
+  "잠 못": "🌙",
+  "내 품에": "🫂",
+  "너를 찾고": "💭",
+  "내가 미워질만큼": "😔",
+  "이런 내가 미워질만큼": "😔",
+  "사랑했던 기억이": "💔",
+  "사랑이란 변명에": "💔",
+  "이러면 안되지만": "😔",
+  "너를 찾고 있지만": "💭",
+  "추억들이 너를 찾고 있지만": "💭",
+  "더 이상 사랑이란 변명에": "💔",
+  "울고 있는": "😢",
+  "아무리 기다려도": "😔",
+  "상처만 주는": "💔",
+  "상처만 주는 나를": "💔",
+  "떠나가란 말야": "💔",
+  "기다리니 떠나가란 말야": "💔",
+  "떠나야만 한다고": "💔",
+  "너를 위해 떠나야만 한다고": "💔",
+  "보고 싶다": "🥺",
+  "내 사랑": "💕",
+  "미칠듯 사랑했던": "💔",
+  "미칠듯 사랑했던 기억이": "💔",
+  "난 못가": "😔",
+  "기다려도 난 못가": "😔",
+  "아무리 기다려도 난 못가": "😔",
+  "바보처럼 울고 있는": "😭",
+  "울고 있는 너의 곁에": "🫂",
+  "울고 싶다": "😭",
+  "네게 무릎꿇고": "🙏",
+  "믿고 싶다": "🙏",
+  "믿고 싶다 옳은 길이라고": "🙏",
+  "잊고 싶다": "💔",
+  "보고 싶다 보고 싶다": "🥺",
+  "죽을만큼 보고 싶다": "🥺",
+  "울고 싶다 네게 무릎꿇고": "😭",
+  "죽을만큼 잊고 싶다": "💔",
+  "너 없는": "😔",
+  "좋은 걸": "😊",
+  "기분 좋은": "😊",
+  "기분 up": "🎉",
+  "are you happy": "😊",
+  "더 좋은": "✨",
+  "shine on me": "✨",
+  "생각이 나": "💭",
+  "학교 가는 길에": "🎒",
+  爱你: "💗",
 };
+
+const PHRASE_ROMAN_INDEX = buildRomanIndex(PHRASE_EMOJI);
 
 const THRESHOLDS: Record<EmojiDensity, number> = { low: 0.25, medium: 0.5, high: 1.0 };
 
-/** Lowercase, trim, and drop non-letter/digit edges while keeping internal apostrophes. */
+/** Lowercase, trim, and drop non-letter/mark/digit edges while keeping internal apostrophes. */
 export const normalizeWord = (word: string): string =>
-  word.toLowerCase().trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  word
+    .trim()
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/^[^\p{L}\p{M}\p{N}\u200C\u200D]+|[^\p{L}\p{M}\p{N}\u200C\u200D]+$/gu, "");
 
 /** Strip common English inflections and return the first map hit. */
 export const semanticEmojiForWord = (word: string): string | null => {
@@ -414,6 +801,12 @@ export const semanticEmojiForWord = (word: string): string | null => {
     const stem = normalized.slice(0, -2);
     const undoubled = /([bcdfghjklmnpqrstvwxyz])\1$/.test(stem) ? stem.slice(0, -1) : "";
     const found = hit(stem) ?? hit(`${stem}e`) ?? (undoubled ? hit(undoubled) : null);
+    if (found) return found;
+  }
+
+  const roman = romanVariantKey(normalized);
+  if (roman) {
+    const found = SEMANTIC_ROMAN_INDEX.get(roman);
     if (found) return found;
   }
 
@@ -498,7 +891,104 @@ export const MOOD_LEXICON: Record<string, { mood: Mood; weight: number }> = {
   rage: { mood: "anger", weight: 2 },
   seeking: { mood: "hope", weight: 1 },
   worried: { mood: "sad", weight: 1 },
+  心: { mood: "love", weight: 2 },
+  幸福: { mood: "joy", weight: 2 },
+  天空: { mood: "peace", weight: 1 },
+  思念: { mood: "lonely", weight: 2 },
+  笑: { mood: "joy", weight: 2 },
+  想念: { mood: "lonely", weight: 2 },
+  雨: { mood: "sad", weight: 1 },
+  爱: { mood: "love", weight: 2 },
+  光: { mood: "hope", weight: 1 },
+  希望: { mood: "hope", weight: 2 },
+  月亮: { mood: "nostalgia", weight: 1 },
+  泪: { mood: "sad", weight: 2 },
+  眼泪: { mood: "sad", weight: 2 },
+  孤独: { mood: "lonely", weight: 2 },
+  星: { mood: "hope", weight: 1 },
+  黑暗: { mood: "sad", weight: 1 },
+  温暖: { mood: "joy", weight: 1 },
+  恐惧: { mood: "sad", weight: 2 },
+  悲伤: { mood: "sad", weight: 2 },
+  安静: { mood: "peace", weight: 1 },
+  愛: { mood: "love", weight: 2 },
+  夢: { mood: "hope", weight: 1 },
+  涙: { mood: "sad", weight: 2 },
+  恋: { mood: "love", weight: 2 },
+  幸せ: { mood: "joy", weight: 2 },
+  笑顔: { mood: "joy", weight: 1 },
+  悲しみ: { mood: "sad", weight: 2 },
+  闇: { mood: "sad", weight: 1 },
+  桜: { mood: "nostalgia", weight: 1 },
+  怒り: { mood: "anger", weight: 2 },
+  恐怖: { mood: "sad", weight: 1 },
+  静けさ: { mood: "peace", weight: 2 },
+  自慢: { mood: "joy", weight: 1 },
+  yume: { mood: "hope", weight: 1 },
+  sora: { mood: "peace", weight: 1 },
+  egao: { mood: "joy", weight: 1 },
+  namida: { mood: "sad", weight: 2 },
+  hikari: { mood: "hope", weight: 1 },
+  shiawase: { mood: "joy", weight: 2 },
+  ame: { mood: "sad", weight: 1 },
+  hoshi: { mood: "hope", weight: 1 },
+  kanashimi: { mood: "sad", weight: 2 },
+  sabishisa: { mood: "lonely", weight: 2 },
+  kibou: { mood: "hope", weight: 2 },
+  kokoro: { mood: "love", weight: 1 },
+  दिल: { mood: "love", weight: 2 },
+  dil: { mood: "love", weight: 2 },
+  प्यार: { mood: "love", weight: 2 },
+  दर्द: { mood: "sad", weight: 2 },
+  pyaar: { mood: "love", weight: 2 },
+  ishq: { mood: "love", weight: 2 },
+  मोहब्बत: { mood: "love", weight: 2 },
+  dard: { mood: "sad", weight: 2 },
+  आँसू: { mood: "sad", weight: 2 },
+  चाहत: { mood: "love", weight: 2 },
+  mohabbat: { mood: "love", weight: 2 },
+  ग़म: { mood: "sad", weight: 2 },
+  जुदाई: { mood: "sad", weight: 2 },
+  यादें: { mood: "nostalgia", weight: 2 },
+  डर: { mood: "sad", weight: 1 },
+  gham: { mood: "sad", weight: 2 },
+  khushi: { mood: "joy", weight: 2 },
+  इश्क़: { mood: "love", weight: 2 },
+  aansu: { mood: "sad", weight: 2 },
+  yaadein: { mood: "nostalgia", weight: 2 },
+  ख़ुशी: { mood: "joy", weight: 2 },
+  akela: { mood: "lonely", weight: 2 },
+  chahat: { mood: "love", weight: 2 },
+  तन्हाई: { mood: "lonely", weight: 2 },
+  sukoon: { mood: "peace", weight: 2 },
+  आस: { mood: "hope", weight: 2 },
+  अकेला: { mood: "lonely", weight: 2 },
+  मिलन: { mood: "love", weight: 2 },
+  बेचैनी: { mood: "sad", weight: 1 },
+  judai: { mood: "sad", weight: 2 },
+  gam: { mood: "sad", weight: 2 },
+  tanhai: { mood: "lonely", weight: 2 },
+  सुकून: { mood: "peace", weight: 2 },
+  tadap: { mood: "sad", weight: 2 },
+  사랑: { mood: "love", weight: 2 },
+  눈물: { mood: "sad", weight: 2 },
+  꿈: { mood: "hope", weight: 1 },
+  아픔: { mood: "sad", weight: 2 },
+  sarang: { mood: "love", weight: 2 },
+  이별: { mood: "sad", weight: 2 },
+  슬픔: { mood: "sad", weight: 2 },
+  행복: { mood: "joy", weight: 2 },
+  기쁨: { mood: "joy", weight: 2 },
+  그리움: { mood: "nostalgia", weight: 2 },
+  외로움: { mood: "lonely", weight: 2 },
+  설렘: { mood: "love", weight: 1 },
+  nunmul: { mood: "sad", weight: 2 },
+  떨림: { mood: "love", weight: 1 },
+  분노: { mood: "anger", weight: 2 },
+  평화: { mood: "peace", weight: 2 },
 };
+
+const MOOD_ROMAN_INDEX = buildRomanIndex(MOOD_LEXICON);
 
 const MOOD_EMOJI: Record<Mood, string> = {
   joy: "😊",
@@ -551,6 +1041,11 @@ const moodForToken = (norm: string): { mood: Mood; weight: number } | null => {
     const hit = MOOD_LEXICON[candidate];
     if (hit) return hit;
   }
+  const roman = romanVariantKey(norm);
+  if (roman) {
+    const hit = MOOD_ROMAN_INDEX.get(roman);
+    if (hit) return hit;
+  }
   return null;
 };
 
@@ -586,15 +1081,32 @@ export const resolveLineEmojis = (
     let matchedEmoji: string | null = null;
     for (let len = 4; len >= 2; len -= 1) {
       if (i + len > compressed.length) continue;
-      const key = compressed
-        .slice(i, i + len)
-        .map((entry) => entry.norm)
-        .join(" ");
-      const phraseEmoji = PHRASE_EMOJI[key];
+      const parts = compressed.slice(i, i + len).map((entry) => entry.norm);
+      // CJK phrase keys are stored spaceless (BE substring matching); try both forms.
+      const phraseEmoji = PHRASE_EMOJI[parts.join(" ")] ?? PHRASE_EMOJI[parts.join("")];
       if (phraseEmoji) {
         matchedLen = len;
         matchedEmoji = phraseEmoji;
         break;
+      }
+    }
+
+    if (!matchedEmoji) {
+      for (let len = 4; len >= 2; len -= 1) {
+        if (i + len > compressed.length) continue;
+        const parts: string[] = [];
+        for (let offset = 0; offset < len; offset += 1) {
+          const roman = romanVariantKey(compressed[i + offset].norm);
+          if (!roman) break;
+          parts.push(roman);
+        }
+        if (parts.length !== len) continue;
+        const phraseEmoji = PHRASE_ROMAN_INDEX.get(parts.join(" "));
+        if (phraseEmoji) {
+          matchedLen = len;
+          matchedEmoji = phraseEmoji;
+          break;
+        }
       }
     }
 
@@ -614,7 +1126,7 @@ export const resolveLineEmojis = (
     }
 
     const entry = compressed[i];
-    const single = semanticEmojiForWord(entry.norm);
+    const single = semanticEmojiForWord(entry.norm) ?? PHRASE_EMOJI[entry.norm] ?? null;
     if (single && passesDensityGate(lineIndex, i, entry.norm, single, density)) {
       result[entry.originalIndex] = single;
     }

@@ -82,12 +82,7 @@ internal static class StyleRenderers
         var ease = KaraokeRenderer.EaseOutCubic(ctx.Enter);
         var baseAlpha = ctx.Alpha * ease * (ctx.Playing ? 1f : 0.62f);
 
-        var wordTexts = new string[ctx.Words.Count];
-        for (var i = 0; i < ctx.Words.Count; i++)
-        {
-            wordTexts[i] = ctx.Words[i].Text;
-        }
-        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex, allowFallback: false);
+        var emojis = SemanticEmoji.ResolveLineWords(ctx.Style, ctx.Words, ctx.LineIndex, allowFallback: false);
 
         for (var offset = -1; offset <= 1; offset++)
         {
@@ -305,12 +300,7 @@ internal static class StyleRenderers
             baseY + (float)Math.Sin((x - left) / span * Math.PI * 2.0 + phase) * amplitude;
 
         // Labels are measured first: their widths set the branch points along the stem.
-        var wordTexts = new string[count];
-        for (var i = 0; i < count; i++)
-        {
-            wordTexts[i] = ctx.Words[i].Text;
-        }
-        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
+        var emojis = SemanticEmoji.ResolveLineWords(ctx.Style, ctx.Words, ctx.LineIndex);
 
         var size = Math.Max(11f, 14f * scale);
         var widths = MeasureWords(ctx.Bold, ctx.Words, size, emojis);
@@ -552,12 +542,7 @@ internal static class StyleRenderers
         var scale = (float)ctx.Style.TextScale;
         var seed = (ctx.Words[0].StartMs % 89) / 89.0;
 
-        var wordTexts = new string[count];
-        for (var i = 0; i < count; i++)
-        {
-            wordTexts[i] = ctx.Words[i].Text;
-        }
-        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
+        var emojis = SemanticEmoji.ResolveLineWords(ctx.Style, ctx.Words, ctx.LineIndex);
 
         var left = ctx.Width * 0.10f;
         var right = ctx.Width * 0.90f;
@@ -972,12 +957,7 @@ internal static class StyleRenderers
             return;
         }
 
-        var wordTexts = new string[ctx.Words.Count];
-        for (var i = 0; i < ctx.Words.Count; i++)
-        {
-            wordTexts[i] = ctx.Words[i].Text;
-        }
-        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
+        var emojis = SemanticEmoji.ResolveLineWords(ctx.Style, ctx.Words, ctx.LineIndex);
 
         var charPos = 0;
         for (var i = 0; i < ctx.Words.Count; i++)

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using SkiaSharp;
+using LyricOverlay.Lyrics;
 
 namespace LyricOverlay.Rendering;
 
@@ -197,6 +199,75 @@ internal static class SemanticEmoji
         ["soul"] = "💫",
         ["together"] = "🤝",
         ["hate"] = "😠",
+        ["世界"] = "🌍",
+        ["寂寞"] = "🥺",
+        ["快樂"] = "😊",
+        ["孤單"] = "🥺",
+        ["永遠"] = "♾️",
+        ["一起"] = "🤝",
+        ["等待"] = "⏳",
+        ["相信"] = "🙏",
+        ["明白"] = "💡",
+        ["微笑"] = "😊",
+        ["回憶"] = "💭",
+        ["心裡"] = "💗",
+        ["一生"] = "♾️",
+        ["心中"] = "💗",
+        ["你我"] = "💞",
+        ["今天"] = "📅",
+        ["昨天"] = "💭",
+        ["勇敢"] = "💪",
+        ["生活"] = "🌱",
+        ["擁抱"] = "🤗",
+        ["眼淚"] = "😢",
+        ["未來"] = "🌅",
+        ["期待"] = "🌈",
+        ["流浪"] = "🍃",
+        ["明天"] = "🌅",
+        ["過去"] = "💭",
+        ["眼睛"] = "👀",
+        ["為何"] = "❓",
+        ["為什麼"] = "❓",
+        ["離開"] = "🚶",
+        ["520"] = "💕",
+        ["1314"] = "♾️",
+        ["いい"] = "👍",
+        ["いつも"] = "🔁",
+        ["また"] = "🔁",
+        ["今日"] = "📅",
+        ["きっと"] = "✨",
+        ["明日"] = "🌅",
+        ["忘れ"] = "🙈",
+        ["未来"] = "🔮",
+        ["いつ"] = "❓",
+        ["生き"] = "🌱",
+        ["いつか"] = "🌅",
+        ["二人"] = "👫",
+        ["想い"] = "💭",
+        ["ずっと"] = "♾️",
+        ["僕ら"] = "👥",
+        ["言葉"] = "💬",
+        ["ここ"] = "📍",
+        ["誰か"] = "👤",
+        ["日々"] = "📅",
+        ["自分"] = "👤",
+        ["一人"] = "🧍",
+        ["好き"] = "🫶",
+        ["大好き"] = "💗",
+        ["すき"] = "🫶",
+        ["だいすき"] = "💗",
+        ["suki"] = "🫶",
+        ["daisuki"] = "💗",
+        ["思い出"] = "📸",
+        ["そば"] = "📍",
+        ["どこ"] = "❓",
+        ["時間"] = "⏳",
+        ["もっと"] = "🔝",
+        ["見え"] = "👀",
+        ["気持ち"] = "💓",
+        ["伝え"] = "💬",
+        ["全て"] = "🌐",
+        ["思い"] = "💭",
     };
 
     private static readonly Dictionary<string, string> Phrases = new(StringComparer.Ordinal)
@@ -393,6 +464,119 @@ internal static class SemanticEmoji
         ["you're gone"] = "😢",
         ["time to heal"] = "🩹",
         ["follow your star"] = "🌟",
+        ["愛你"] = "💗",
+        ["我心"] = "💗",
+        ["愛是"] = "💗",
+        ["的雲"] = "☁️",
+        ["的月"] = "🌙",
+        ["我的心"] = "💗",
+        ["的思念"] = "💭",
+        ["的心"] = "💗",
+        ["你的天空"] = "🌤️",
+        ["我的天空"] = "🌤️",
+        ["的淚"] = "😢",
+        ["任寂寞"] = "🥺",
+        ["世界的另一邊"] = "🌍",
+        ["在世界的另一邊"] = "🌍",
+        ["濕的淚"] = "😢",
+        ["掛滿濕的淚"] = "😭",
+        ["灰的臉"] = "😔",
+        ["的歌"] = "🎵",
+        ["層層的思念"] = "💭",
+        ["飄流在世界"] = "🍃",
+        ["寂寞侵犯"] = "🥺",
+        ["任寂寞侵犯"] = "🥺",
+        ["一遍一遍"] = "🔁",
+        ["長長的思念"] = "💭",
+        ["劃著長長的思念"] = "💭",
+        ["冷的月"] = "🌙",
+        ["放逐在世界"] = "🚶",
+        ["寂寞佔據"] = "🥺",
+        ["任寂寞佔據"] = "🥺",
+        ["一夜一夜"] = "🌙",
+        ["深深的思念"] = "💭",
+        ["藏著深深的思念"] = "💭",
+        ["等待在世界"] = "⏳",
+        ["寂寞嬉笑"] = "🥺",
+        ["任寂寞嬉笑"] = "🥺",
+        ["一年一年"] = "⏳",
+        ["你的臉"] = "😊",
+        ["風中"] = "💨",
+        ["的風"] = "💨",
+        ["我想你"] = "😔",
+        ["但願"] = "🌈",
+        ["孤單的"] = "🥺",
+        ["記起"] = "💭",
+        ["的秘密"] = "🤫",
+        ["的路"] = "🛣️",
+        ["的夢"] = "💭",
+        ["心裡面"] = "💗",
+        ["的夜"] = "🌙",
+        ["的愛"] = "💗",
+        ["幸福的"] = "😊",
+        ["快樂的"] = "😊",
+        ["我願"] = "🌠",
+        ["的雨"] = "🌧️",
+        ["我笑"] = "😊",
+        ["的日子"] = "📅",
+        ["你的心"] = "💗",
+        ["我心裡面"] = "💗",
+        ["的痛"] = "😣",
+        ["原諒我"] = "🙏",
+        ["你心"] = "💗",
+        ["你的夢"] = "💭",
+        ["如風"] = "💨",
+        ["昨天的"] = "💭",
+        ["手を"] = "🤝",
+        ["探し"] = "🔍",
+        ["抱き"] = "🤗",
+        ["今日も"] = "📅",
+        ["強く"] = "💪",
+        ["笑って"] = "😊",
+        ["信じ"] = "🙏",
+        ["生きて"] = "🌱",
+        ["愛し"] = "💗",
+        ["泣い"] = "😢",
+        ["何も"] = "🚫",
+        ["目を"] = "👀",
+        ["心の"] = "💗",
+        ["見て"] = "👀",
+        ["僕らは"] = "👥",
+        ["今も"] = "⏳",
+        ["そばに"] = "📍",
+        ["夢を"] = "💭",
+        ["風に"] = "🍃",
+        ["知って"] = "🧠",
+        ["の心"] = "💗",
+        ["溢れ"] = "💧",
+        ["泣いて"] = "😢",
+        ["待って"] = "⏳",
+        ["見つめ"] = "👀",
+        ["を探し"] = "🔍",
+        ["あの日"] = "📅",
+        ["止ま"] = "🛑",
+        ["忘れない"] = "📌",
+        ["心に"] = "💗",
+        ["を探"] = "🔍",
+        ["いつまでも"] = "♾️",
+        ["気づ"] = "💡",
+        ["空に"] = "🌌",
+        ["歩い"] = "🚶",
+        ["知らない"] = "🤷",
+        ["ここに"] = "📍",
+        ["前に"] = "⏩",
+        ["大人に"] = "🧑",
+        ["消えて"] = "💨",
+        ["胸に"] = "💗",
+        ["恋を"] = "💘",
+        ["今は"] = "⏳",
+        ["の声"] = "🔊",
+        ["優しさ"] = "🥰",
+        ["優しく"] = "🥰",
+        ["忘れて"] = "🙈",
+        ["抱きしめ"] = "🤗",
+        ["一緒に"] = "👫",
+        ["手に"] = "✋",
     };
 
     internal static readonly Dictionary<string, (string Mood, double Weight)> MoodLexicon = new(StringComparer.Ordinal)
@@ -442,7 +626,58 @@ internal static class SemanticEmoji
         ["rage"] = ("anger", 2.0),
         ["seeking"] = ("hope", 1.0),
         ["worried"] = ("sad", 1.0),
+        ["心"] = ("love", 2.0),
+        ["幸福"] = ("joy", 2.0),
+        ["天空"] = ("peace", 1.0),
+        ["思念"] = ("lonely", 2.0),
+        ["笑"] = ("joy", 2.0),
+        ["想念"] = ("lonely", 2.0),
+        ["雨"] = ("sad", 1.0),
+        ["爱"] = ("love", 2.0),
+        ["光"] = ("hope", 1.0),
+        ["希望"] = ("hope", 2.0),
+        ["月亮"] = ("nostalgia", 1.0),
+        ["泪"] = ("sad", 2.0),
+        ["眼泪"] = ("sad", 2.0),
+        ["孤独"] = ("lonely", 2.0),
+        ["星"] = ("hope", 1.0),
+        ["黑暗"] = ("sad", 1.0),
+        ["温暖"] = ("joy", 1.0),
+        ["恐惧"] = ("sad", 2.0),
+        ["悲伤"] = ("sad", 2.0),
+        ["安静"] = ("peace", 1.0),
+        ["愛"] = ("love", 2.0),
+        ["夢"] = ("hope", 1.0),
+        ["涙"] = ("sad", 2.0),
+        ["恋"] = ("love", 2.0),
+        ["幸せ"] = ("joy", 2.0),
+        ["笑顔"] = ("joy", 1.0),
+        ["悲しみ"] = ("sad", 2.0),
+        ["闇"] = ("sad", 1.0),
+        ["桜"] = ("nostalgia", 1.0),
+        ["怒り"] = ("anger", 2.0),
+        ["恐怖"] = ("sad", 1.0),
+        ["静けさ"] = ("peace", 2.0),
+        ["自慢"] = ("joy", 1.0),
+        ["yume"] = ("hope", 1.0),
+        ["sora"] = ("peace", 1.0),
+        ["egao"] = ("joy", 1.0),
+        ["namida"] = ("sad", 2.0),
+        ["hikari"] = ("hope", 1.0),
+        ["shiawase"] = ("joy", 2.0),
+        ["ame"] = ("sad", 1.0),
+        ["hoshi"] = ("hope", 1.0),
+        ["kanashimi"] = ("sad", 2.0),
+        ["sabishisa"] = ("lonely", 2.0),
+        ["kibou"] = ("hope", 2.0),
+        ["kokoro"] = ("love", 1.0),
     };
+
+    private static readonly Dictionary<string, string> MapRoman = BuildRomanIndex(Map);
+    private static readonly Dictionary<string, string> PhraseRoman = BuildRomanIndex(Phrases);
+    private static readonly Dictionary<string, (string Mood, double Weight)> MoodRoman = BuildRomanIndex(MoodLexicon);
+    private static readonly (string Key, string Emoji)[] SubstringKeys = BuildSubstringKeys();
+    private static readonly (string Key, (string Mood, double Weight) Entry)[] MoodSubstringKeys = BuildMoodSubstringKeys();
 
     private static readonly Dictionary<string, string> MoodEmojis = new(StringComparer.Ordinal)
     {
@@ -465,6 +700,129 @@ internal static class SemanticEmoji
     private static bool IsNegator(string norm) =>
         Negators.Contains(norm) || norm.EndsWith("n't", StringComparison.Ordinal);
 
+    private static string? RomanVariantKey(string? token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return null;
+        }
+
+        var latinRange = true;
+        foreach (var ch in token)
+        {
+            if (ch > '\u024F' && ch != '\'')
+            {
+                latinRange = false;
+                break;
+            }
+        }
+
+        var s = token;
+        if (latinRange)
+        {
+            var decomposed = token.Normalize(NormalizationForm.FormD);
+            var stripped = new StringBuilder(decomposed.Length);
+            foreach (var ch in decomposed)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+                {
+                    stripped.Append(ch);
+                }
+            }
+            s = stripped.ToString();
+        }
+
+        if (s.Length == 0 || s[0] < 'a' || s[0] > 'z')
+        {
+            return null;
+        }
+        for (var i = 1; i < s.Length; i++)
+        {
+            var ch = s[i];
+            if (!((ch >= 'a' && ch <= 'z') || ch == '\''))
+            {
+                return null;
+            }
+        }
+
+        s = s.Replace("ph", "p", StringComparison.Ordinal);
+        s = CollapseRepeated(s, IsVowel);
+        s = CollapseRepeated(s, IsConsonant);
+        if (s.Length > 3 && s.EndsWith("ou", StringComparison.Ordinal))
+        {
+            s = s[..^2] + "o";
+        }
+        if (s.Length > 3 && s.EndsWith("oh", StringComparison.Ordinal))
+        {
+            s = s[..^2] + "o";
+        }
+        return s;
+    }
+
+    private static string CollapseRepeated(string s, Func<char, bool> predicate)
+    {
+        var sb = new StringBuilder(s.Length);
+        foreach (var ch in s)
+        {
+            if (predicate(ch) && sb.Length > 0 && sb[^1] == ch)
+            {
+                continue;
+            }
+            sb.Append(ch);
+        }
+        return sb.ToString();
+    }
+
+    private static bool IsVowel(char ch) => ch is 'a' or 'e' or 'i' or 'o' or 'u';
+
+    private static bool IsConsonant(char ch) => ch >= 'b' && ch <= 'z' && !IsVowel(ch);
+
+    private static string? RomanKeyForPhrase(string key)
+    {
+        if (string.IsNullOrEmpty(key) || key[0] < 'a' || key[0] > 'z')
+        {
+            return null;
+        }
+        foreach (var ch in key)
+        {
+            if (!((ch >= 'a' && ch <= 'z') || ch == '\'' || ch == ' '))
+            {
+                return null;
+            }
+        }
+
+        var parts = key.Split(' ');
+        var result = new StringBuilder(key.Length);
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var roman = RomanVariantKey(parts[i]);
+            if (roman is null)
+            {
+                return null;
+            }
+            if (i > 0)
+            {
+                result.Append(' ');
+            }
+            result.Append(roman);
+        }
+        return result.ToString();
+    }
+
+    private static Dictionary<string, T> BuildRomanIndex<T>(IEnumerable<KeyValuePair<string, T>> source)
+    {
+        var index = new Dictionary<string, T>(StringComparer.Ordinal);
+        foreach (var (key, value) in source)
+        {
+            var roman = RomanKeyForPhrase(key);
+            if (roman is not null && !index.ContainsKey(roman))
+            {
+                index[roman] = value;
+            }
+        }
+        return index;
+    }
+
     public static string? ForWord(string? word)
     {
         var norm = Normalize(word);
@@ -473,10 +831,11 @@ internal static class SemanticEmoji
             return null;
         }
 
-        return TryLookupStemmed(norm, Map, out var emoji) ? emoji : null;
+        return TryLookupStemmed(norm, Map, out var emoji, MapRoman) ? emoji : null;
     }
 
-    private static bool TryLookupStemmed<T>(string norm, Dictionary<string, T> dict, out T value)
+    private static bool TryLookupStemmed<T>(string norm, Dictionary<string, T> dict, out T value,
+        Dictionary<string, T>? romanIndex = null)
     {
         if (dict.TryGetValue(norm, out value!))
         {
@@ -533,6 +892,12 @@ internal static class SemanticEmoji
             }
         }
 
+        if (romanIndex is not null && RomanVariantKey(norm) is { } roman &&
+            romanIndex.TryGetValue(roman, out value!))
+        {
+            return true;
+        }
+
         value = default!;
         return false;
     }
@@ -573,35 +938,278 @@ internal static class SemanticEmoji
             : null;
     }
 
+    private static (string Key, string Emoji)[] BuildSubstringKeys()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var list = new List<(string Key, string Emoji, int Order)>();
+        void Add(string key, string emoji)
+        {
+            if (key.Length == 0 || !seen.Add(key))
+            {
+                return;
+            }
+            list.Add((key, emoji, list.Count));
+        }
+
+        foreach (var (key, emoji) in Phrases)
+        {
+            Add(key.Replace(" ", "", StringComparison.Ordinal), emoji);
+        }
+        foreach (var (key, emoji) in Map)
+        {
+            Add(key, emoji);
+        }
+
+        return list
+            .OrderByDescending(entry => entry.Key.Length)
+            .ThenBy(entry => entry.Order)
+            .Select(entry => (entry.Key, entry.Emoji))
+            .ToArray();
+    }
+
+    private static (string Key, (string Mood, double Weight) Entry)[] BuildMoodSubstringKeys()
+    {
+        var list = new List<(string Key, (string Mood, double Weight) Entry, int Order)>();
+        foreach (var (key, entry) in MoodLexicon)
+        {
+            if (key.Length == 0 || !key.EnumerateRunes().All(rune => IsCjkRune(rune.Value)))
+            {
+                continue;
+            }
+            list.Add((key, entry, list.Count));
+        }
+
+        return list
+            .OrderByDescending(entry => entry.Key.Length)
+            .ThenBy(entry => entry.Order)
+            .Select(entry => (entry.Key, entry.Entry))
+            .ToArray();
+    }
+
+    private static bool IsCjkRune(int value) =>
+        (value >= 0x1100 && value <= 0x11FF) ||
+        (value >= 0x3130 && value <= 0x318F) ||
+        (value >= 0xAC00 && value <= 0xD7AF) ||
+        (value >= 0x3040 && value <= 0x30FF) ||
+        (value >= 0x3400 && value <= 0x4DBF) ||
+        (value >= 0x4E00 && value <= 0x9FFF) ||
+        (value >= 0xF900 && value <= 0xFAFF) ||
+        (value >= 0xFF66 && value <= 0xFF9D) ||
+        (value >= 0xFFA0 && value <= 0xFFDC) ||
+        (value >= 0x20000 && value <= 0x2FA1F);
+
+    private static bool IsSingleCjkToken(string? token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return false;
+        }
+
+        var count = 0;
+        var isCjk = false;
+        foreach (var rune in token.EnumerateRunes())
+        {
+            count++;
+            if (count > 1)
+            {
+                return false;
+            }
+            isCjk = IsCjkRune(rune.Value);
+        }
+        return count == 1 && isCjk;
+    }
+
+    private static bool IsMultiCjk(string text)
+    {
+        var count = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (!IsCjkRune(rune.Value))
+            {
+                return false;
+            }
+            count++;
+        }
+        return count > 1;
+    }
+
+    private readonly record struct Unit(
+        string Text,
+        string Norm,
+        int[] CharToToken,
+        int FirstToken,
+        int LastToken,
+        string LastTokenNorm,
+        bool CjkMultiRune);
+
+    private static List<Unit> BuildUnits(IReadOnlyList<TimedWord> words, bool merge)
+    {
+        var units = new List<Unit>();
+        var text = new StringBuilder();
+        var charMap = new List<int>();
+        var firstToken = -1;
+        var lastToken = -1;
+        var lastTokenNorm = string.Empty;
+        var previousTokenSingleCjk = false;
+
+        void Flush()
+        {
+            if (firstToken < 0)
+            {
+                return;
+            }
+            var unitText = text.ToString();
+            units.Add(new Unit(
+                unitText,
+                Normalize(unitText),
+                charMap.ToArray(),
+                firstToken,
+                lastToken,
+                lastTokenNorm,
+                IsMultiCjk(unitText)));
+            text.Clear();
+            charMap.Clear();
+            firstToken = -1;
+            lastToken = -1;
+            lastTokenNorm = string.Empty;
+            previousTokenSingleCjk = false;
+        }
+
+        for (var i = 0; i < words.Count; i++)
+        {
+            var tokenText = words[i].Text ?? string.Empty;
+            var tokenNorm = Normalize(tokenText);
+            if (tokenNorm.Length == 0)
+            {
+                continue;
+            }
+
+            var tokenIsSingleCjk = IsSingleCjkToken(tokenText);
+            var canAppend = firstToken >= 0 && merge &&
+                (words[i].Glued || (previousTokenSingleCjk && tokenIsSingleCjk));
+            if (!canAppend)
+            {
+                Flush();
+            }
+
+            if (firstToken < 0)
+            {
+                firstToken = i;
+            }
+            lastToken = i;
+            lastTokenNorm = tokenNorm;
+            text.Append(tokenText);
+            for (var c = 0; c < tokenText.Length; c++)
+            {
+                charMap.Add(i);
+            }
+            previousTokenSingleCjk = tokenIsSingleCjk;
+        }
+
+        Flush();
+        return units;
+    }
+
+    private static int CharTokenAt(in Unit unit, int charIndex)
+    {
+        if (unit.CharToToken.Length == 0)
+        {
+            return unit.LastToken;
+        }
+        return unit.CharToToken[Math.Clamp(charIndex, 0, unit.CharToToken.Length - 1)];
+    }
+
     public static string?[] ResolveLine(OverlayStyle style, IReadOnlyList<string> words, int lineIndex, bool allowFallback = true)
     {
-        var result = new string?[words.Count];
-        if (!style.SemanticEmojis || words.Count == 0)
+        var timed = new TimedWord[words.Count];
+        for (var i = 0; i < words.Count; i++)
+        {
+            timed[i] = new TimedWord(words[i], 0, 0);
+        }
+        var units = BuildUnits(timed, merge: false);
+        return ResolveUnits(style, units, words.Count, lineIndex, allowFallback);
+    }
+
+    public static string?[] ResolveLineWords(OverlayStyle style, IReadOnlyList<TimedWord> words, int lineIndex, bool allowFallback = true)
+    {
+        var units = BuildUnits(words, merge: true);
+        return ResolveUnits(style, units, words.Count, lineIndex, allowFallback);
+    }
+
+    private static string?[] ResolveUnits(OverlayStyle style, IReadOnlyList<Unit> units, int wordCount,
+        int lineIndex, bool allowFallback)
+    {
+        var result = new string?[wordCount];
+        if (!style.SemanticEmojis || units.Count == 0)
         {
             return result;
         }
 
-        var tokens = new List<(string Norm, int OrigIndex)>(words.Count);
-        for (var i = 0; i < words.Count; i++)
+        var blocked = new bool[units.Count];
+        var anyMatched = false;
+
+        for (var u = 0; u < units.Count; u++)
         {
-            var norm = Normalize(words[i]);
-            if (norm.Length > 0)
+            var unit = units[u];
+            if (!unit.CjkMultiRune)
             {
-                tokens.Add((norm, i));
+                continue;
+            }
+
+            var text = unit.Norm;
+            var pos = 0;
+            while (pos < text.Length)
+            {
+                (string Key, string Emoji)? match = null;
+                foreach (var entry in SubstringKeys)
+                {
+                    if (pos + entry.Key.Length <= text.Length &&
+                        text.AsSpan(pos, entry.Key.Length).SequenceEqual(entry.Key.AsSpan()))
+                    {
+                        match = entry;
+                        break;
+                    }
+                }
+
+                if (match is { } found)
+                {
+                    var endChar = pos + found.Key.Length - 1;
+                    var anchorToken = CharTokenAt(unit, endChar);
+                    var anchorNorm = Normalize(found.Key);
+                    var negated = pos == 0 && u > 0 && IsNegator(units[u - 1].Norm);
+                    if (!negated &&
+                        Allows(anchorNorm, found.Emoji, lineIndex, anchorToken, style.EmojiDensity))
+                    {
+                        result[anchorToken] = found.Emoji;
+                        anyMatched = true;
+                    }
+                    blocked[u] = true;
+                    pos += found.Key.Length;
+                    continue;
+                }
+                pos++;
             }
         }
 
-        var anyMatched = false;
-        var pos = 0;
-        while (pos < tokens.Count)
+        var upos = 0;
+        while (upos < units.Count)
         {
+            if (blocked[upos])
+            {
+                upos++;
+                continue;
+            }
+
             var matchedLen = 0;
             string? matchedEmoji = null;
-
-            var maxLen = Math.Min(4, tokens.Count - pos);
+            var maxLen = Math.Min(4, units.Count - upos);
             for (var len = maxLen; len >= 2; len--)
             {
-                var candidate = JoinTokens(tokens, pos, len);
+                if (RangeBlocked(blocked, upos, len))
+                {
+                    continue;
+                }
+                var candidate = JoinUnits(units, upos, len);
                 if (Phrases.TryGetValue(candidate, out var emoji))
                 {
                     matchedLen = len;
@@ -610,55 +1218,95 @@ internal static class SemanticEmoji
                 }
             }
 
+            if (matchedEmoji is null)
+            {
+                for (var len = maxLen; len >= 2; len--)
+                {
+                    if (RangeBlocked(blocked, upos, len))
+                    {
+                        continue;
+                    }
+                    var parts = new string[len];
+                    var valid = true;
+                    for (var offset = 0; offset < len; offset++)
+                    {
+                        var roman = RomanVariantKey(units[upos + offset].Norm);
+                        if (roman is null)
+                        {
+                            valid = false;
+                            break;
+                        }
+                        parts[offset] = roman;
+                    }
+                    if (!valid)
+                    {
+                        continue;
+                    }
+                    if (PhraseRoman.TryGetValue(string.Join(' ', parts), out var emoji))
+                    {
+                        matchedLen = len;
+                        matchedEmoji = emoji;
+                        break;
+                    }
+                }
+            }
+
             if (matchedEmoji is not null)
             {
-                var negated = pos > 0 && IsNegator(tokens[pos - 1].Norm);
+                var negated = upos > 0 && IsNegator(units[upos - 1].Norm);
                 if (!negated)
                 {
-                    var anchor = pos + matchedLen - 1;
-                    if (Allows(tokens[anchor].Norm, matchedEmoji, lineIndex, anchor, style.EmojiDensity))
+                    var anchor = units[upos + matchedLen - 1];
+                    if (Allows(anchor.LastTokenNorm, matchedEmoji, lineIndex, anchor.LastToken, style.EmojiDensity))
                     {
-                        result[tokens[anchor].OrigIndex] = matchedEmoji;
+                        result[anchor.LastToken] = matchedEmoji;
                         anyMatched = true;
                     }
                 }
-                pos += matchedLen;
+                upos += matchedLen;
                 continue;
             }
 
-            var single = ForWord(tokens[pos].Norm);
-            if (single is not null && Allows(tokens[pos].Norm, single, lineIndex, pos, style.EmojiDensity))
+            var single = ForWord(units[upos].Norm);
+            if (single is not null &&
+                Allows(units[upos].LastTokenNorm, single, lineIndex, units[upos].LastToken, style.EmojiDensity))
             {
-                result[tokens[pos].OrigIndex] = single;
+                result[units[upos].LastToken] = single;
                 anyMatched = true;
             }
-            pos++;
+            upos++;
         }
 
         if (!anyMatched && allowFallback)
         {
-            ApplyFeelingFallback(style, tokens, lineIndex, result);
+            ApplyFeelingFallback(style, units, lineIndex, result);
         }
 
         return result;
     }
 
-    private static void ApplyFeelingFallback(OverlayStyle style, List<(string Norm, int OrigIndex)> tokens,
+    private static bool RangeBlocked(bool[] blocked, int start, int len)
+    {
+        for (var i = start; i < start + len; i++)
+        {
+            if (blocked[i])
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void ApplyFeelingFallback(OverlayStyle style, IReadOnlyList<Unit> units,
         int lineIndex, string?[] result)
     {
         var scores = new Dictionary<string, double>(StringComparer.Ordinal);
         var maxContrib = new Dictionary<string, double>(StringComparer.Ordinal);
-        var bestAnchor = new Dictionary<string, int>(StringComparer.Ordinal);
+        var bestAnchor = new Dictionary<string, (int OrigIndex, string Norm)>(StringComparer.Ordinal);
 
-        for (var i = 0; i < tokens.Count; i++)
+        void AddContribution(string mood, double weight, int anchorToken, string anchorNorm, bool negated)
         {
-            if (!TryLookupStemmed(tokens[i].Norm, MoodLexicon, out var entry))
-            {
-                continue;
-            }
-
-            var mood = entry.Mood;
-            if (i > 0 && IsNegator(tokens[i - 1].Norm))
+            if (negated)
             {
                 mood = mood switch
                 {
@@ -671,15 +1319,56 @@ internal static class SemanticEmoji
                 };
                 if (mood.Length == 0)
                 {
-                    continue;
+                    return;
                 }
             }
 
-            scores[mood] = scores.GetValueOrDefault(mood) + entry.Weight;
-            if (!maxContrib.TryGetValue(mood, out var prevMax) || entry.Weight > prevMax)
+            scores[mood] = scores.GetValueOrDefault(mood) + weight;
+            if (!maxContrib.TryGetValue(mood, out var prevMax) || weight > prevMax)
             {
-                maxContrib[mood] = entry.Weight;
-                bestAnchor[mood] = i;
+                maxContrib[mood] = weight;
+                bestAnchor[mood] = (anchorToken, anchorNorm);
+            }
+        }
+
+        for (var u = 0; u < units.Count; u++)
+        {
+            var unit = units[u];
+            var negated = u > 0 && IsNegator(units[u - 1].Norm);
+
+            if (unit.CjkMultiRune)
+            {
+                var text = unit.Norm;
+                var pos = 0;
+                while (pos < text.Length)
+                {
+                    (string Key, (string Mood, double Weight) Entry)? match = null;
+                    foreach (var entry in MoodSubstringKeys)
+                    {
+                        if (pos + entry.Key.Length <= text.Length &&
+                            text.AsSpan(pos, entry.Key.Length).SequenceEqual(entry.Key.AsSpan()))
+                        {
+                            match = entry;
+                            break;
+                        }
+                    }
+
+                    if (match is { } moodMatch)
+                    {
+                        var endChar = pos + moodMatch.Key.Length - 1;
+                        var anchorToken = CharTokenAt(unit, endChar);
+                        AddContribution(moodMatch.Entry.Mood, moodMatch.Entry.Weight, anchorToken, Normalize(moodMatch.Key), negated);
+                        pos += moodMatch.Key.Length;
+                        continue;
+                    }
+                    pos++;
+                }
+                continue;
+            }
+
+            if (TryLookupStemmed(unit.Norm, MoodLexicon, out var moodEntry, MoodRoman))
+            {
+                AddContribution(moodEntry.Mood, moodEntry.Weight, unit.LastToken, unit.LastTokenNorm, negated);
             }
         }
 
@@ -710,22 +1399,26 @@ internal static class SemanticEmoji
             return;
         }
 
-        var anchorIdx = bestAnchor[winner];
-        var anchor = tokens[anchorIdx];
-        if (Allows(anchor.Norm, moodEmoji, lineIndex, anchorIdx, style.EmojiDensity))
+        var anchor = bestAnchor[winner];
+        if (Allows(anchor.Norm, moodEmoji, lineIndex, anchor.OrigIndex, style.EmojiDensity))
         {
             result[anchor.OrigIndex] = moodEmoji;
         }
     }
 
-    private static string JoinTokens(List<(string Norm, int OrigIndex)> tokens, int start, int len) =>
-        len switch
+    private static string JoinUnits(IReadOnlyList<Unit> units, int start, int len)
+    {
+        var sb = new StringBuilder();
+        for (var i = 0; i < len; i++)
         {
-            2 => $"{tokens[start].Norm} {tokens[start + 1].Norm}",
-            3 => $"{tokens[start].Norm} {tokens[start + 1].Norm} {tokens[start + 2].Norm}",
-            4 => $"{tokens[start].Norm} {tokens[start + 1].Norm} {tokens[start + 2].Norm} {tokens[start + 3].Norm}",
-            _ => string.Empty,
-        };
+            if (i > 0)
+            {
+                sb.Append(' ');
+            }
+            sb.Append(units[start + i].Norm);
+        }
+        return sb.ToString();
+    }
 
     public static float EmojiGap(float wordSize) => Math.Max(2f, wordSize * 0.08f);
 
@@ -814,18 +1507,19 @@ internal static class SemanticEmoji
             return string.Empty;
         }
 
+        var normalized = word.Trim().Normalize(NormalizationForm.FormC);
         var start = 0;
-        var end = word.Length - 1;
-        while (start <= end && IsTrimChar(word[start]))
+        var end = normalized.Length - 1;
+        while (start <= end && IsTrimChar(normalized[start]))
         {
             start++;
         }
-        while (end >= start && IsTrimChar(word[end]))
+        while (end >= start && IsTrimChar(normalized[end]))
         {
             end--;
         }
 
-        return start > end ? string.Empty : word.Substring(start, end - start + 1).ToLowerInvariant();
+        return start > end ? string.Empty : normalized.Substring(start, end - start + 1).ToLowerInvariant();
     }
 
     private static bool IsTrimChar(char c) =>
