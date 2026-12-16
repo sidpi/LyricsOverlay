@@ -87,7 +87,7 @@ internal static class StyleRenderers
         {
             wordTexts[i] = ctx.Words[i].Text;
         }
-        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex);
+        var emojis = SemanticEmoji.ResolveLine(ctx.Style, wordTexts, ctx.LineIndex, allowFallback: false);
 
         for (var offset = -1; offset <= 1; offset++)
         {
