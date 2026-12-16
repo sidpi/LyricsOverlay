@@ -84,6 +84,7 @@ internal static class KaraokeRenderer
         var size = layout.Size;
         var metrics = layout.Metrics;
         var widths = layout.Widths;
+        var inkWidths = layout.InkWidths;
         var emojiWidths = layout.EmojiWidths;
         var wordSpace = layout.Space;
         var lineWidth = layout.LineWidth;
@@ -220,7 +221,12 @@ internal static class KaraokeRenderer
             var wordAlpha = lineAlpha * MathF.Max(baseAlpha, fill * 0.96f);
             if (emojis[i] is not null)
             {
-                var emojiX = rtl ? left - emojiWidths[i] : left + wordWidth + SemanticEmoji.EmojiGap(size);
+                var inkOverflow = Math.Max(0f, inkWidths[i] - wordWidth);
+                var emojiGap = SemanticEmoji.EmojiGap(size);
+                var glyphW = SemanticEmoji.EmojiWidth(emojis[i], size);
+                var emojiX = rtl
+                    ? left - inkOverflow - emojiGap - glyphW
+                    : left + wordWidth + inkOverflow + emojiGap;
                 SemanticEmoji.DrawInline(canvas, emojis[i], emojiX, baseline, size, wordAlpha);
             }
 
