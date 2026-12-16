@@ -1081,11 +1081,9 @@ export const resolveLineEmojis = (
     let matchedEmoji: string | null = null;
     for (let len = 4; len >= 2; len -= 1) {
       if (i + len > compressed.length) continue;
-      const key = compressed
-        .slice(i, i + len)
-        .map((entry) => entry.norm)
-        .join(" ");
-      const phraseEmoji = PHRASE_EMOJI[key];
+      const parts = compressed.slice(i, i + len).map((entry) => entry.norm);
+      // CJK phrase keys are stored spaceless (BE substring matching); try both forms.
+      const phraseEmoji = PHRASE_EMOJI[parts.join(" ")] ?? PHRASE_EMOJI[parts.join("")];
       if (phraseEmoji) {
         matchedLen = len;
         matchedEmoji = phraseEmoji;
@@ -1128,7 +1126,7 @@ export const resolveLineEmojis = (
     }
 
     const entry = compressed[i];
-    const single = semanticEmojiForWord(entry.norm);
+    const single = semanticEmojiForWord(entry.norm) ?? PHRASE_EMOJI[entry.norm] ?? null;
     if (single && passesDensityGate(lineIndex, i, entry.norm, single, density)) {
       result[entry.originalIndex] = single;
     }
