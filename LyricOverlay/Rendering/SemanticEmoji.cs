@@ -227,7 +227,7 @@ internal static class SemanticEmoji
         ["raise a glass"] = "🥂",
         ["cheers to"] = "🥂",
         ["let's dance"] = "💃",
-        ["dance all night"] = "🪩",
+        ["dance all night"] = "🎉",
         ["happy birthday"] = "🎂",
         ["best day ever"] = "🎉",
         ["pop the champagne"] = "🍾",
@@ -300,7 +300,7 @@ internal static class SemanticEmoji
         ["every time"] = "🔁",
         ["looking for"] = "🔍",
         ["to find"] = "🔍",
-        ["all night"] = "🪩",
+        ["all night"] = "🎉",
         ["tired of"] = "😩",
         ["the world"] = "🌍",
         ["the light"] = "🌟",
@@ -322,6 +322,50 @@ internal static class SemanticEmoji
         ["dream with me"] = "💫",
         ["my baby"] = "🥰",
         ["looking back"] = "💭",
+        // Round 3 phrases (7)
+        ["music in my life"] = "🎵",
+        ["shine your light"] = "✨",
+        ["fade away"] = "🍂",
+        ["see the light"] = "🌟",
+        ["oh baby"] = "🥰",
+        ["take me home"] = "🏡",
+        ["the darkness"] = "🌑",
+    };
+
+    internal static readonly Dictionary<string, (string Mood, double Weight)> MoodLexicon = new(StringComparer.Ordinal)
+    {
+        ["gone"] = ("sad", 1.0),
+        ["found"] = ("hope", 1.0),
+        ["wild"] = ("energy", 1.0),
+        ["fade"] = ("sad", 1.0),
+        ["fading"] = ("sad", 1.0),
+        ["missing"] = ("sad", 2.0),
+        ["chasing"] = ("energy", 1.0),
+        ["scared"] = ("sad", 1.0),
+        ["empty"] = ("sad", 2.0),
+        ["golden"] = ("joy", 1.0),
+        ["memory"] = ("nostalgia", 2.0),
+        ["yesterday"] = ("nostalgia", 1.0),
+        ["darkness"] = ("sad", 1.0),
+        ["silence"] = ("peace", 1.0),
+        ["shame"] = ("sad", 1.0),
+        ["cursed"] = ("sad", 1.0),
+        ["tomorrow"] = ("hope", 1.0),
+        ["proud"] = ("joy", 1.0),
+        ["hurt"] = ("sad", 2.0),
+    };
+
+    private static readonly Dictionary<string, string> MoodEmojis = new(StringComparer.Ordinal)
+    {
+        ["joy"] = "😊",
+        ["sad"] = "😢",
+        ["love"] = "❤️",
+        ["lonely"] = "🥺",
+        ["hope"] = "🌈",
+        ["anger"] = "😠",
+        ["peace"] = "🕊️",
+        ["nostalgia"] = "💭",
+        ["energy"] = "⚡",
     };
 
     private static readonly HashSet<string> Negators = new(StringComparer.Ordinal)
@@ -340,15 +384,20 @@ internal static class SemanticEmoji
             return null;
         }
 
-        if (Map.TryGetValue(norm, out var exact))
+        return TryLookupStemmed(norm, Map, out var emoji) ? emoji : null;
+    }
+
+    private static bool TryLookupStemmed<T>(string norm, Dictionary<string, T> dict, out T value)
+    {
+        if (dict.TryGetValue(norm, out value!))
         {
-            return exact;
+            return true;
         }
 
         if (norm.Length > 3 && norm.EndsWith("ies", StringComparison.Ordinal) &&
-            Map.TryGetValue(norm[..^3] + "y", out var ies))
+            dict.TryGetValue(norm[..^3] + "y", out value!))
         {
-            return ies;
+            return true;
         }
 
         if (norm.Length > 3 && norm.EndsWith("es", StringComparison.Ordinal))
@@ -359,51 +408,44 @@ internal static class SemanticEmoji
                  stem.EndsWith("z", StringComparison.Ordinal) ||
                  stem.EndsWith("ch", StringComparison.Ordinal) ||
                  stem.EndsWith("sh", StringComparison.Ordinal)) &&
-                Map.TryGetValue(stem, out var es))
+                dict.TryGetValue(stem, out value!))
             {
-                return es;
+                return true;
             }
         }
 
         if (norm.Length > 2 && norm.EndsWith("s", StringComparison.Ordinal) &&
             !norm.EndsWith("ss", StringComparison.Ordinal) &&
-            Map.TryGetValue(norm[..^1], out var s))
+            dict.TryGetValue(norm[..^1], out value!))
         {
-            return s;
+            return true;
         }
 
         if (norm.Length > 4 && norm.EndsWith("ing", StringComparison.Ordinal))
         {
             var stem = norm[..^3];
-            if (Map.TryGetValue(stem, out var ing))
+            if (dict.TryGetValue(stem, out value!) || dict.TryGetValue(stem + "e", out value!))
             {
-                return ing;
-            }
-            if (Map.TryGetValue(stem + "e", out var ingE))
-            {
-                return ingE;
+                return true;
             }
         }
 
         if (norm.Length > 3 && norm.EndsWith("ed", StringComparison.Ordinal))
         {
             var stem = norm[..^2];
-            if (Map.TryGetValue(stem, out var ed))
+            if (dict.TryGetValue(stem, out value!) || dict.TryGetValue(stem + "e", out value!))
             {
-                return ed;
-            }
-            if (Map.TryGetValue(stem + "e", out var edE))
-            {
-                return edE;
+                return true;
             }
             if (stem.Length >= 2 && stem[^1] == stem[^2] &&
-                Map.TryGetValue(stem[..^1], out var edUndoubled))
+                dict.TryGetValue(stem[..^1], out value!))
             {
-                return edUndoubled;
+                return true;
             }
         }
 
-        return null;
+        value = default!;
+        return false;
     }
 
     public static bool Allows(string? word, string emoji, int lineIndex, int wordIndex, string? density)
@@ -442,7 +484,7 @@ internal static class SemanticEmoji
             : null;
     }
 
-    public static string?[] ResolveLine(OverlayStyle style, IReadOnlyList<string> words, int lineIndex)
+    public static string?[] ResolveLine(OverlayStyle style, IReadOnlyList<string> words, int lineIndex, bool allowFallback = true)
     {
         var result = new string?[words.Count];
         if (!style.SemanticEmojis || words.Count == 0)
@@ -460,6 +502,7 @@ internal static class SemanticEmoji
             }
         }
 
+        var anyMatched = false;
         var pos = 0;
         while (pos < tokens.Count)
         {
@@ -487,6 +530,7 @@ internal static class SemanticEmoji
                     if (Allows(tokens[anchor].Norm, matchedEmoji, lineIndex, anchor, style.EmojiDensity))
                     {
                         result[tokens[anchor].OrigIndex] = matchedEmoji;
+                        anyMatched = true;
                     }
                 }
                 pos += matchedLen;
@@ -497,11 +541,92 @@ internal static class SemanticEmoji
             if (single is not null && Allows(tokens[pos].Norm, single, lineIndex, pos, style.EmojiDensity))
             {
                 result[tokens[pos].OrigIndex] = single;
+                anyMatched = true;
             }
             pos++;
         }
 
+        if (!anyMatched && allowFallback)
+        {
+            ApplyFeelingFallback(style, tokens, lineIndex, result);
+        }
+
         return result;
+    }
+
+    private static void ApplyFeelingFallback(OverlayStyle style, List<(string Norm, int OrigIndex)> tokens,
+        int lineIndex, string?[] result)
+    {
+        var scores = new Dictionary<string, double>(StringComparer.Ordinal);
+        var maxContrib = new Dictionary<string, double>(StringComparer.Ordinal);
+        var bestAnchor = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            if (!TryLookupStemmed(tokens[i].Norm, MoodLexicon, out var entry))
+            {
+                continue;
+            }
+
+            var mood = entry.Mood;
+            if (i > 0 && IsNegator(tokens[i - 1].Norm))
+            {
+                mood = mood switch
+                {
+                    "joy" => "sad",
+                    "hope" => "lonely",
+                    "love" => "sad",
+                    "sad" => "peace",
+                    "lonely" => "peace",
+                    _ => string.Empty,
+                };
+                if (mood.Length == 0)
+                {
+                    continue;
+                }
+            }
+
+            scores[mood] = scores.GetValueOrDefault(mood) + entry.Weight;
+            if (!maxContrib.TryGetValue(mood, out var prevMax) || entry.Weight > prevMax)
+            {
+                maxContrib[mood] = entry.Weight;
+                bestAnchor[mood] = i;
+            }
+        }
+
+        string? winner = null;
+        var winnerScore = 0.0;
+        var runnerUpScore = 0.0;
+        foreach (var (mood, score) in scores)
+        {
+            if (score > winnerScore)
+            {
+                runnerUpScore = winnerScore;
+                winnerScore = score;
+                winner = mood;
+            }
+            else if (score > runnerUpScore)
+            {
+                runnerUpScore = score;
+            }
+        }
+
+        if (winner is null || winnerScore < 2.0 || winnerScore - runnerUpScore < 1.0)
+        {
+            return;
+        }
+
+        if (!MoodEmojis.TryGetValue(winner, out var moodEmoji))
+        {
+            return;
+        }
+
+        var anchorIdx = bestAnchor[winner];
+        var anchor = tokens[anchorIdx];
+        if (Allows(anchor.Norm, moodEmoji, lineIndex, anchorIdx, style.EmojiDensity))
+        {
+            result[anchor.OrigIndex] = moodEmoji;
+        }
     }
 
     private static string JoinTokens(List<(string Norm, int OrigIndex)> tokens, int start, int len) =>

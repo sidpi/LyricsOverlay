@@ -96,7 +96,7 @@ internal static class ScatterRenderer
             }
         }
 
-        var emojis = SemanticEmoji.ResolveLine(style, texts, lineIndex);
+        var emojis = SemanticEmoji.ResolveLine(style, texts, lineIndex, allowFallback: false);
         var layout = Layout(texts, nonEmpty, lineIndex, baseSize, typeface, left, top, right, bottom, emojis);
 
         var now = (float)positionMs;
