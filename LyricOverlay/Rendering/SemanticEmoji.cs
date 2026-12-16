@@ -268,6 +268,38 @@ internal static class SemanticEmoji
         ["伝え"] = "💬",
         ["全て"] = "🌐",
         ["思い"] = "💭",
+// Hindi singles
+        ["आँखों"] = "👀",
+        ["रात"] = "🌙",
+        ["दिन"] = "☀️",
+        ["दुनिया"] = "🌍",
+        ["याद"] = "💭",
+        ["हाथ"] = "🤝",
+        ["दूर"] = "🛤️",
+        ["साथ"] = "🫂",
+        ["चाँद"] = "🌙",
+        ["मन"] = "💭",
+        ["raat"] = "🌙",
+        ["din"] = "☀️",
+        ["पास"] = "🫂",
+        ["yaad"] = "💭",
+        ["संग"] = "🤝",
+        ["जीने"] = "🌱",
+        ["जहाँ"] = "🌍",
+        // Korean singles
+        ["곁에"] = "🫂",
+        ["사랑을"] = "💕",
+        ["그대"] = "💕",
+        ["함께"] = "🤝",
+        ["시간이"] = "⏳",
+        ["그댈"] = "💕",
+        ["혼자"] = "😔",
+        ["손을"] = "🤝",
+        ["사랑은"] = "💕",
+        ["맘을"] = "💗",
+        ["마음을"] = "💗",
+        ["사랑이"] = "💕",
+        ["눈물이"] = "😢",
     };
 
     private static readonly Dictionary<string, string> Phrases = new(StringComparer.Ordinal)
@@ -577,6 +609,137 @@ internal static class SemanticEmoji
         ["抱きしめ"] = "🤗",
         ["一緒に"] = "👫",
         ["手に"] = "✋",
+// Hindi phrases
+        ["तू ही"] = "💕",
+        ["मेरे दिल"] = "💖",
+        ["दिल में"] = "❤️",
+        ["आँखों में"] = "👀",
+        ["दिल को"] = "❤️",
+        ["दिल का"] = "❤️",
+        ["दिल की"] = "❤️",
+        ["tu hi"] = "💕",
+        ["ये दिल"] = "💓",
+        ["ये मन"] = "💭",
+        ["tere bina"] = "💔",
+        ["aankhon mein"] = "👀",
+        ["तुम ही"] = "💕",
+        ["दिल के"] = "❤️",
+        ["दिल से"] = "💖",
+        ["दिल मेरा"] = "💓",
+        ["मैं तेरा"] = "💕",
+        ["mere dil"] = "💖",
+        ["होंठों पे"] = "💋",
+        ["dil ki"] = "❤️",
+        ["मेरा दिल"] = "💓",
+        ["तेरे बिन"] = "💔",
+        ["dil se"] = "💖",
+        ["तेरे बिना"] = "💔",
+        ["mera dil"] = "💓",
+        ["राहों में"] = "🛤️",
+        ["dil mera"] = "💓",
+        ["प्रेम का"] = "💕",
+        ["dil mein"] = "❤️",
+        ["love you"] = "❤️",
+        ["ये चाहत"] = "💘",
+        ["दिल ने"] = "💓",
+        ["तारों की"] = "✨",
+        ["रात भी"] = "🌙",
+        ["आजा रे"] = "🥺",
+        ["प्यार में"] = "💕",
+        ["चाहत का"] = "💘",
+        ["रोम रोम"] = "🔥",
+        ["प्यार की"] = "💕",
+        ["तेरी आँखों"] = "👀",
+        ["की छाँव"] = "🌿",
+        ["dil ka"] = "❤️",
+        ["मेरे दिल का"] = "💖",
+        ["का दीया"] = "🪔",
+        ["जुदाई का"] = "💔",
+        ["मेरे पिया"] = "💕",
+        ["अब आजा"] = "🥺",
+        ["रे मेरे पिया"] = "💕",
+        ["आजा रे मेरे पिया"] = "💕",
+        ["tere bin"] = "💔",
+        ["पिया अब आजा"] = "🥺",
+        ["मेरे पिया अब आजा"] = "🥺",
+        ["पिया अब आजा रे"] = "🥺",
+        ["याद में"] = "💭",
+        ["meri zindagi"] = "🌟",
+        ["हो मेरे पिया"] = "💕",
+        ["क्या पता"] = "🤷",
+        ["meri jaan"] = "💖",
+        ["ये चाहत का"] = "💘",
+        ["सिलसिला ये चाहत का"] = "💘",
+        ["ना मैंने बुझने दिया"] = "🔥",
+        ["फ़ासला था"] = "💔",
+        ["दूरी थी"] = "💔",
+        ["फ़ासला था दूरी थी"] = "💔",
+        ["जल रहे"] = "🔥",
+        ["जल रहे थे"] = "🔥",
+        ["जल रहे थे हम"] = "🔥",
+        ["मिल गया"] = "🤝",
+        ["dil ko"] = "❤️",
+        ["मिल के"] = "🤝",
+        ["मेरे संग"] = "🫂",
+        ["जाने क्यूँ"] = "🤔",
+        ["ओ पिया"] = "💕",
+        ["ये दीया"] = "🪔",
+        ["ओ पिया ये दीया"] = "🪔",
+        ["जल रहा"] = "🔥",
+        // Korean phrases
+        ["내 곁에"] = "🫂",
+        ["내 맘"] = "💗",
+        ["너의 곁에"] = "🫂",
+        ["이 밤"] = "🌙",
+        ["내 마음"] = "💗",
+        ["너를 위해"] = "💕",
+        ["내 맘을"] = "💗",
+        ["잠 못"] = "🌙",
+        ["내 품에"] = "🫂",
+        ["너를 찾고"] = "💭",
+        ["내가 미워질만큼"] = "😔",
+        ["이런 내가 미워질만큼"] = "😔",
+        ["사랑했던 기억이"] = "💔",
+        ["사랑이란 변명에"] = "💔",
+        ["이러면 안되지만"] = "😔",
+        ["너를 찾고 있지만"] = "💭",
+        ["추억들이 너를 찾고 있지만"] = "💭",
+        ["더 이상 사랑이란 변명에"] = "💔",
+        ["울고 있는"] = "😢",
+        ["아무리 기다려도"] = "😔",
+        ["상처만 주는"] = "💔",
+        ["상처만 주는 나를"] = "💔",
+        ["떠나가란 말야"] = "💔",
+        ["기다리니 떠나가란 말야"] = "💔",
+        ["떠나야만 한다고"] = "💔",
+        ["너를 위해 떠나야만 한다고"] = "💔",
+        ["보고 싶다"] = "🥺",
+        ["내 사랑"] = "💕",
+        ["미칠듯 사랑했던"] = "💔",
+        ["미칠듯 사랑했던 기억이"] = "💔",
+        ["난 못가"] = "😔",
+        ["기다려도 난 못가"] = "😔",
+        ["아무리 기다려도 난 못가"] = "😔",
+        ["바보처럼 울고 있는"] = "😭",
+        ["울고 있는 너의 곁에"] = "🫂",
+        ["울고 싶다"] = "😭",
+        ["네게 무릎꿇고"] = "🙏",
+        ["믿고 싶다"] = "🙏",
+        ["믿고 싶다 옳은 길이라고"] = "🙏",
+        ["잊고 싶다"] = "💔",
+        ["보고 싶다 보고 싶다"] = "🥺",
+        ["죽을만큼 보고 싶다"] = "🥺",
+        ["울고 싶다 네게 무릎꿇고"] = "😭",
+        ["죽을만큼 잊고 싶다"] = "💔",
+        ["너 없는"] = "😔",
+        ["좋은 걸"] = "😊",
+        ["기분 좋은"] = "😊",
+        ["기분 up"] = "🎉",
+        ["are you happy"] = "😊",
+        ["더 좋은"] = "✨",
+        ["shine on me"] = "✨",
+        ["생각이 나"] = "💭",
+        ["학교 가는 길에"] = "🎒",
     };
 
     internal static readonly Dictionary<string, (string Mood, double Weight)> MoodLexicon = new(StringComparer.Ordinal)
@@ -671,6 +834,58 @@ internal static class SemanticEmoji
         ["sabishisa"] = ("lonely", 2.0),
         ["kibou"] = ("hope", 2.0),
         ["kokoro"] = ("love", 1.0),
+// Hindi mood lexicon
+        ["दिल"] = ("love", 2.0),
+        ["dil"] = ("love", 2.0),
+        ["प्यार"] = ("love", 2.0),
+        ["दर्द"] = ("sad", 2.0),
+        ["pyaar"] = ("love", 2.0),
+        ["ishq"] = ("love", 2.0),
+        ["मोहब्बत"] = ("love", 2.0),
+        ["dard"] = ("sad", 2.0),
+        ["आँसू"] = ("sad", 2.0),
+        ["चाहत"] = ("love", 2.0),
+        ["mohabbat"] = ("love", 2.0),
+        ["ग़म"] = ("sad", 2.0),
+        ["जुदाई"] = ("sad", 2.0),
+        ["यादें"] = ("nostalgia", 2.0),
+        ["डर"] = ("sad", 1.0),
+        ["gham"] = ("sad", 2.0),
+        ["khushi"] = ("joy", 2.0),
+        ["इश्क़"] = ("love", 2.0),
+        ["aansu"] = ("sad", 2.0),
+        ["yaadein"] = ("nostalgia", 2.0),
+        ["ख़ुशी"] = ("joy", 2.0),
+        ["akela"] = ("lonely", 2.0),
+        ["chahat"] = ("love", 2.0),
+        ["तन्हाई"] = ("lonely", 2.0),
+        ["sukoon"] = ("peace", 2.0),
+        ["आस"] = ("hope", 2.0),
+        ["अकेला"] = ("lonely", 2.0),
+        ["मिलन"] = ("love", 2.0),
+        ["बेचैनी"] = ("sad", 1.0),
+        ["judai"] = ("sad", 2.0),
+        ["gam"] = ("sad", 2.0),
+        ["tanhai"] = ("lonely", 2.0),
+        ["सुकून"] = ("peace", 2.0),
+        ["tadap"] = ("sad", 2.0),
+        // Korean mood lexicon
+        ["사랑"] = ("love", 2.0),
+        ["눈물"] = ("sad", 2.0),
+        ["꿈"] = ("hope", 1.0),
+        ["아픔"] = ("sad", 2.0),
+        ["sarang"] = ("love", 2.0),
+        ["이별"] = ("sad", 2.0),
+        ["슬픔"] = ("sad", 2.0),
+        ["행복"] = ("joy", 2.0),
+        ["기쁨"] = ("joy", 2.0),
+        ["그리움"] = ("nostalgia", 2.0),
+        ["외로움"] = ("lonely", 2.0),
+        ["설렘"] = ("love", 1.0),
+        ["nunmul"] = ("sad", 2.0),
+        ["떨림"] = ("love", 1.0),
+        ["분노"] = ("anger", 2.0),
+        ["평화"] = ("peace", 2.0),
     };
 
     private static readonly Dictionary<string, string> MapRoman = BuildRomanIndex(Map);
@@ -678,6 +893,9 @@ internal static class SemanticEmoji
     private static readonly Dictionary<string, (string Mood, double Weight)> MoodRoman = BuildRomanIndex(MoodLexicon);
     private static readonly (string Key, string Emoji)[] SubstringKeys = BuildSubstringKeys();
     private static readonly (string Key, (string Mood, double Weight) Entry)[] MoodSubstringKeys = BuildMoodSubstringKeys();
+    private static readonly Dictionary<string, string> MapRomanIndex = BuildRomanIndex(Map);
+    private static readonly Dictionary<string, string> PhrasesRomanIndex = BuildPhraseRomanIndex(Phrases);
+    private static readonly Dictionary<string, (string Mood, double Weight)> MoodRomanIndex = BuildRomanIndex(MoodLexicon);
 
     private static readonly Dictionary<string, string> MoodEmojis = new(StringComparer.Ordinal)
     {
@@ -700,82 +918,6 @@ internal static class SemanticEmoji
     private static bool IsNegator(string norm) =>
         Negators.Contains(norm) || norm.EndsWith("n't", StringComparison.Ordinal);
 
-    private static string? RomanVariantKey(string? token)
-    {
-        if (string.IsNullOrEmpty(token))
-        {
-            return null;
-        }
-
-        var latinRange = true;
-        foreach (var ch in token)
-        {
-            if (ch > '\u024F' && ch != '\'')
-            {
-                latinRange = false;
-                break;
-            }
-        }
-
-        var s = token;
-        if (latinRange)
-        {
-            var decomposed = token.Normalize(NormalizationForm.FormD);
-            var stripped = new StringBuilder(decomposed.Length);
-            foreach (var ch in decomposed)
-            {
-                if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
-                {
-                    stripped.Append(ch);
-                }
-            }
-            s = stripped.ToString();
-        }
-
-        if (s.Length == 0 || s[0] < 'a' || s[0] > 'z')
-        {
-            return null;
-        }
-        for (var i = 1; i < s.Length; i++)
-        {
-            var ch = s[i];
-            if (!((ch >= 'a' && ch <= 'z') || ch == '\''))
-            {
-                return null;
-            }
-        }
-
-        s = s.Replace("ph", "p", StringComparison.Ordinal);
-        s = CollapseRepeated(s, IsVowel);
-        s = CollapseRepeated(s, IsConsonant);
-        if (s.Length > 3 && s.EndsWith("ou", StringComparison.Ordinal))
-        {
-            s = s[..^2] + "o";
-        }
-        if (s.Length > 3 && s.EndsWith("oh", StringComparison.Ordinal))
-        {
-            s = s[..^2] + "o";
-        }
-        return s;
-    }
-
-    private static string CollapseRepeated(string s, Func<char, bool> predicate)
-    {
-        var sb = new StringBuilder(s.Length);
-        foreach (var ch in s)
-        {
-            if (predicate(ch) && sb.Length > 0 && sb[^1] == ch)
-            {
-                continue;
-            }
-            sb.Append(ch);
-        }
-        return sb.ToString();
-    }
-
-    private static bool IsVowel(char ch) => ch is 'a' or 'e' or 'i' or 'o' or 'u';
-
-    private static bool IsConsonant(char ch) => ch >= 'b' && ch <= 'z' && !IsVowel(ch);
 
     private static string? RomanKeyForPhrase(string key)
     {
@@ -1418,6 +1560,128 @@ internal static class SemanticEmoji
             sb.Append(units[start + i].Norm);
         }
         return sb.ToString();
+    }
+
+    private static string JoinRomanTokens(List<(string Norm, int OrigIndex)> tokens, int start, int len) =>
+        len switch
+        {
+            2 => $"{RomanVariantKey(tokens[start].Norm)} {RomanVariantKey(tokens[start + 1].Norm)}",
+            3 => $"{RomanVariantKey(tokens[start].Norm)} {RomanVariantKey(tokens[start + 1].Norm)} {RomanVariantKey(tokens[start + 2].Norm)}",
+            4 => $"{RomanVariantKey(tokens[start].Norm)} {RomanVariantKey(tokens[start + 1].Norm)} {RomanVariantKey(tokens[start + 2].Norm)} {RomanVariantKey(tokens[start + 3].Norm)}",
+            _ => string.Empty,
+        };
+
+    private static bool IsLatinToken(string s)
+    {
+        if (s.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var c in s)
+        {
+            if ((c < 'a' || c > 'z') && c != '\'')
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool IsLatinPhrase(string s)
+    {
+        if (s.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var c in s)
+        {
+            if ((c < 'a' || c > 'z') && c != ' ' && c != '\'')
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    internal static string RomanVariantKey(string token)
+    {
+        if (!IsLatinToken(token))
+        {
+            return token;
+        }
+
+        var decomposed = token.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(decomposed.Length);
+        foreach (var c in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(c);
+            }
+        }
+
+        var s = sb.ToString().Replace("ph", "p", StringComparison.Ordinal);
+
+        sb.Clear();
+        char prev = '\0';
+        foreach (var c in s)
+        {
+            if (c >= 'a' && c <= 'z' && c == prev)
+            {
+                continue;
+            }
+            sb.Append(c);
+            prev = c;
+        }
+
+        if (sb.Length > 3)
+        {
+            if (sb[^2] == 'o' && sb[^1] == 'u')
+            {
+                sb.Length -= 1;
+            }
+            else if (sb[^2] == 'o' && sb[^1] == 'h')
+            {
+                sb.Length -= 1;
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    private static Dictionary<string, T> BuildRomanIndex<T>(Dictionary<string, T> source)
+    {
+        var index = new Dictionary<string, T>(StringComparer.Ordinal);
+        foreach (var (key, value) in source)
+        {
+            if (IsLatinToken(key))
+            {
+                index.TryAdd(RomanVariantKey(key), value);
+            }
+        }
+        return index;
+    }
+
+    private static Dictionary<string, string> BuildPhraseRomanIndex(Dictionary<string, string> source)
+    {
+        var index = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, value) in source)
+        {
+            if (!IsLatinPhrase(key))
+            {
+                continue;
+            }
+
+            var parts = key.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            for (var i = 0; i < parts.Length; i++)
+            {
+                parts[i] = RomanVariantKey(parts[i]);
+            }
+            index.TryAdd(string.Join(' ', parts), value);
+        }
+        return index;
     }
 
     public static float EmojiGap(float wordSize) => Math.Max(2f, wordSize * 0.08f);
