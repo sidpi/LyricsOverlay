@@ -30,6 +30,9 @@ public partial class StudioWindow : Window
     private readonly OverlayWindow _overlay;
     private readonly DispatcherTimer _push = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _ready;
+    private bool _shuttingDown;
+
+    internal void MarkShuttingDown() => _shuttingDown = true;
 
     public StudioWindow(OverlayWindow overlay)
     {
@@ -60,6 +63,14 @@ public partial class StudioWindow : Window
             if (Web.CoreWebView2 is { } core)
             {
                 core.WebMessageReceived -= OnMessage;
+            }
+
+            if (_shuttingDown)
+            {
+                // Process exit reaps the WebView2 browser child; synchronous Web.Dispose() on
+                // the UI thread during app shutdown is the freeze.
+                Log.Info("studio webview dispose skipped (app shutdown)");
+                return;
             }
 
             Web.Dispose();

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
 using System.Text.Json;
+using System.Threading;
 using System.Windows.Threading;
 using SkiaSharp;
 using SkiaSharp.Views.Desktop;
@@ -34,6 +35,7 @@ public partial class OverlayWindow : Window
 
     private readonly DispatcherTimer _poller = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _animator = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private readonly CancellationTokenSource _shutdownCts = new();
 
     private PlaybackSnapshot? _snapshot;
     private LyricsResult? _lyricsResult;
@@ -106,6 +108,7 @@ public partial class OverlayWindow : Window
             _poller.Stop();
             _animator.Stop();
             _fade.Stop();
+            _shutdownCts.Dispose();
             _foregroundWatch?.Dispose();
             _foregroundWatch = null;
             ScreenAwake.Release();
@@ -427,6 +430,8 @@ public partial class OverlayWindow : Window
     private void QuitApp()
     {
         Log.Info("quit requested");
+        _shutdownCts.Cancel();
+        _studio?.MarkShuttingDown();
         ScreenAwake.Release();
         Application.Current.Shutdown();
     }
@@ -878,7 +883,17 @@ public partial class OverlayWindow : Window
 
     private async System.Threading.Tasks.Task PollAsync()
     {
+        if (_shutdownCts.IsCancellationRequested)
+        {
+            return;
+        }
+
         var snapshot = await MediaSessionService.ReadAsync();
+        if (_shutdownCts.IsCancellationRequested)
+        {
+            return;
+        }
+
         _snapshot = snapshot;
 
         if (snapshot is null)
@@ -919,6 +934,11 @@ public partial class OverlayWindow : Window
         finally
         {
             _fetching = false;
+        }
+
+        if (_shutdownCts.IsCancellationRequested)
+        {
+            return;
         }
 
         RefreshPaint();
