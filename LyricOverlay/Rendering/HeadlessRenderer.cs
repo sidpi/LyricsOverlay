@@ -288,7 +288,13 @@ internal static class HeadlessRenderer
             frame.Upcoming,
             frame.LineText,
             WordTiming.ContainsCjk(frame.LineText),
-            frame.LineIndex);
+            frame.LineIndex,
+            SongSeed: "",
+            PrevLineText: null,
+            PrevSongSeed: null,
+            PrevLineIndex: -1,
+            TransitionProgress: 1f,
+            PrevPoints: null);
 
         StyleRenderers.Draw(kind, context);
 

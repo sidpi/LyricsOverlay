@@ -65,6 +65,18 @@ public partial class OverlayWindow : Window
     private readonly List<string> _history = new();
     private readonly List<string> _upcoming = new();
 
+    // Constellation transition state.
+    private IReadOnlyList<SKPoint>? _constellationPrevPoints;
+    private string? _constellationPrevSongSeed;
+    private string? _constellationPrevLineText;
+    private int _constellationPrevLineIndex = -1;
+    private int _constellationLastShapeIndex = -1;
+    private string? _constellationLastSongSeed;
+    private string? _constellationLastLineText;
+    private int _constellationLastLineIndex = -1;
+    private long _constellationTransitionStartMs;
+    private int _constellationTransitionMs = 450;
+
 
     private SKTypeface? _regular;
     private SKTypeface? _bold;
@@ -921,6 +933,8 @@ public partial class OverlayWindow : Window
             _playing = false;
             _loadedTrackKey = null;
             _lyricsResult = null;
+            _constellationLastShapeIndex = -1;
+            _constellationPrevPoints = null;
             ClearLyricState();
             ScreenAwake.Set(false);
             RefreshPaint();
@@ -1066,12 +1080,55 @@ public partial class OverlayWindow : Window
                     _upcoming.Add(document.Lines[i].Text);
                 }
             }
+
+            if (_words.Count > 0)
+            {
+                var currentSongSeed = CurrentSongSeed();
+                var songChanged = _constellationLastShapeIndex >= 0 &&
+                    !string.Equals(_constellationLastSongSeed, currentSongSeed, StringComparison.Ordinal);
+
+                if (_constellationLastShapeIndex >= 0)
+                {
+                    _constellationPrevSongSeed = _constellationLastSongSeed;
+                    _constellationPrevLineIndex = _constellationLastLineIndex;
+                    _constellationPrevLineText = _constellationLastLineText;
+                    _constellationPrevPoints = ConstellationShapes.ResamplePath(
+                        ConstellationShapes.Pool[_constellationLastShapeIndex], _words.Count);
+                    _constellationTransitionStartMs = Environment.TickCount64;
+                    _constellationTransitionMs = songChanged ? 700 : 450;
+                }
+                else
+                {
+                    _constellationPrevPoints = null;
+                    _constellationPrevSongSeed = null;
+                    _constellationPrevLineText = null;
+                    _constellationPrevLineIndex = -1;
+                    _constellationTransitionStartMs = Environment.TickCount64;
+                    _constellationTransitionMs = 450;
+                }
+
+                _constellationLastShapeIndex = ConstellationShapes.ShapeIndexFor(
+                    currentSongSeed,
+                    index,
+                    _lineText,
+                    _constellationPrevSongSeed,
+                    _constellationPrevLineIndex,
+                    _constellationPrevLineText);
+                _constellationLastSongSeed = currentSongSeed;
+                _constellationLastLineIndex = index;
+                _constellationLastLineText = _lineText;
+            }
+            else
+            {
+                _constellationPrevPoints = null;
+            }
         }
         else
         {
             _words = Array.Empty<TimedWord>();
             _lineText = string.Empty;
             _upcoming.Clear();
+            _constellationPrevPoints = null;
         }
     }
 
@@ -1212,6 +1269,10 @@ public partial class OverlayWindow : Window
                 width, height * 0.30f + outgoing * 10f, alpha * (1 - outgoing) * 0.5f, 0.9f);
         }
 
+        var transitionProgress = _constellationTransitionMs > 0
+            ? (float)Math.Clamp((Environment.TickCount64 - _constellationTransitionStartMs) / (double)_constellationTransitionMs, 0.0, 1.0)
+            : 1f;
+
         var context = new StyleContext(
             canvas,
             _style,
@@ -1231,7 +1292,13 @@ public partial class OverlayWindow : Window
             _upcoming,
             _lineText,
             WordTiming.ContainsCjk(_lineText),
-            CurrentLineIndex(result.Document, positionMs));
+            CurrentLineIndex(result.Document, positionMs),
+            CurrentSongSeed(),
+            _constellationPrevLineText,
+            _constellationPrevSongSeed,
+            _constellationPrevLineIndex,
+            transitionProgress,
+            _constellationPrevPoints);
 
         StyleRenderers.Draw(_styleKind, context);
 
@@ -1240,4 +1307,7 @@ public partial class OverlayWindow : Window
         // Only the active line is drawn; the upcoming line is deliberately not previewed.
         KaraokeRenderer.DrawProgress(canvas, _style, info.Width, info.Height, positionMs, _durationMs, alpha);
     }
+
+    private string CurrentSongSeed() =>
+        _snapshot is null ? string.Empty : $"{_snapshot.Artist}|{_snapshot.Title}";
 }
