@@ -181,6 +181,13 @@ export function ConstellationEngine({ frame, colors, font, emojiSettings }: Engi
               const dx = startPoint[0] - point[0];
               const dy = startPoint[1] - point[1];
               const label = labelPoint(point, centroid);
+              const sinceWordEnd = frame.time - word.end;
+              let haloOpacity = 0;
+              if (active) {
+                haloOpacity = 0.25 + 0.45 * frame.wordProgress;
+              } else if (i === frame.activeWord - 1 && sinceWordEnd >= 0 && sinceWordEnd < 0.3) {
+                haloOpacity = 0.7 * (1 - sinceWordEnd / 0.3) ** 2;
+              }
 
               return (
                 <motion.g
@@ -196,7 +203,7 @@ export function ConstellationEngine({ frame, colors, font, emojiSettings }: Engi
                       cx: point[0],
                       cy: point[1],
                       r: active ? 54 : 36,
-                      opacity: active ? 0.65 : 0,
+                      opacity: haloOpacity,
                     }}
                     transition={{
                       cx: { duration: morphDuration, ease: "easeInOut" },
