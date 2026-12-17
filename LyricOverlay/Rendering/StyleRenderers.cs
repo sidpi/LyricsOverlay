@@ -26,7 +26,13 @@ internal readonly record struct StyleContext(
     IReadOnlyList<string> Upcoming,
     string LineText,
     bool Compact,
-    int LineIndex);
+    int LineIndex,
+    string SongSeed = "",
+    string? PrevLineText = null,
+    string? PrevSongSeed = null,
+    int PrevLineIndex = -1,
+    float TransitionProgress = 1f,
+    IReadOnlyList<SKPoint>? PrevPoints = null);
 
 /// <summary>
 /// Style dispatch. Every style reads the same word timings; only the arrival differs.
@@ -526,8 +532,8 @@ internal static class StyleRenderers
     }
 
     /// <summary>
-    /// Words as stars in a loose sky. Each node and its ray arrive with its word, so the
-    /// constellation builds in time with the voice, and the sung star flares white.
+    /// Words as stars in classic 2D constellations, randomized per line and morphed smoothly
+    /// from the previous line with a fading ghost, staggered appear, and outward labels.
     /// </summary>
     private static void DrawConstellation(in StyleContext ctx)
     {
@@ -540,30 +546,49 @@ internal static class StyleRenderers
         var ease = KaraokeRenderer.EaseOutCubic(ctx.Enter);
         var active = ActiveIndex(ctx.Words, ctx.PositionMs);
         var scale = (float)ctx.Style.TextScale;
-        var seed = (ctx.Words[0].StartMs % 89) / 89.0;
-
         var emojis = SemanticEmoji.ResolveLineWords(ctx.Style, ctx.Words, ctx.LineIndex);
 
-        var left = ctx.Width * 0.10f;
-        var right = ctx.Width * 0.90f;
-        var step = count > 1 ? (right - left) / (count - 1) : 0f;
+        var shapeIdx = ConstellationShapes.ShapeIndexFor(
+            ctx.SongSeed,
+            ctx.LineIndex,
+            ctx.LineText,
+            ctx.PrevSongSeed,
+            ctx.PrevLineIndex,
+            ctx.PrevLineText);
+        var shape = ConstellationShapes.Pool[shapeIdx];
+        var resampled = ConstellationShapes.ResamplePath(shape, count);
 
-        // Two wobble frequencies, seeded per line, so each line sits as its own little sky.
-        var points = new SKPoint[count];
+        var targetPx = new SKPoint[count];
         for (var i = 0; i < count; i++)
         {
-            var wobble = (float)(Math.Sin(i * 1.7 + seed * 6.28) * ctx.Height * 0.12 +
-                                 Math.Sin(i * 0.62 + seed * 3.1) * ctx.Height * 0.05);
-            points[i] = new SKPoint(count > 1 ? left + step * i : ctx.Width / 2f, ctx.Height * 0.56f + wobble);
+            targetPx[i] = MapConstellationPoint(resampled[i], ctx.Width, ctx.Height);
         }
 
-        // A node is invisible until its word is reached, then fades and pops into place.
-        var appear = new float[count];
-        for (var i = 0; i < count; i++)
+        var progress = Math.Clamp(ctx.TransitionProgress, 0f, 1f);
+        var hasMorph = ctx.PrevPoints is { Count: > 0 } && progress < 1f;
+        SKPoint[]? prevPx = null;
+        if (hasMorph)
         {
-            appear[i] = i <= active
-                ? (float)Math.Clamp((ctx.PositionMs - ctx.Words[i].StartMs) / 220.0, 0, 1)
-                : 0f;
+            var prevNorm = ctx.PrevPoints!;
+            prevPx = new SKPoint[prevNorm.Count];
+            for (var i = 0; i < prevNorm.Count; i++)
+            {
+                prevPx[i] = MapConstellationPoint(prevNorm[i], ctx.Width, ctx.Height);
+            }
+        }
+
+        var points = new SKPoint[count];
+        if (hasMorph && prevPx is not null && prevPx.Length == count)
+        {
+            var easedMorph = EaseInOutCubic(progress);
+            for (var i = 0; i < count; i++)
+            {
+                points[i] = LerpPoint(prevPx[i], targetPx[i], easedMorph);
+            }
+        }
+        else
+        {
+            Array.Copy(targetPx, points, count);
         }
 
         using var rayDim = new SKPaint
@@ -578,8 +603,39 @@ internal static class StyleRenderers
             Style = SKPaintStyle.Stroke,
             StrokeWidth = 1.2f,
         };
+        using var star = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
 
-        // Rays arrive with the later of their two stars, then light as that word is sung.
+        // Ghost of the previous constellation (lines + stars only for perf/simplicity).
+        if (hasMorph && prevPx is not null)
+        {
+            var ghostAlpha = ctx.Alpha * (1f - progress) * 0.5f;
+            if (ghostAlpha > 0.01f)
+            {
+                rayDim.Color = WithAlpha(ctx.Style.Text, ghostAlpha * 0.25f);
+                for (var i = 1; i < prevPx.Length; i++)
+                {
+                    ctx.Canvas.DrawLine(prevPx[i - 1], prevPx[i], rayDim);
+                }
+
+                star.Color = WithAlpha(ctx.Style.Text, ghostAlpha * 0.50f);
+                for (var i = 0; i < prevPx.Length; i++)
+                {
+                    DrawStar4(ctx.Canvas, prevPx[i], 3.8f, 1.3f, star);
+                }
+            }
+        }
+
+        // Staggered node appear: easeOutCubic(clamp((pos - word.StartMs - i*35ms) / 300ms)).
+        var appear = new float[count];
+        for (var i = 0; i < count; i++)
+        {
+            var rawAppear = i <= active
+                ? (float)Math.Clamp((ctx.PositionMs - ctx.Words[i].StartMs - i * 35.0) / 300.0, 0.0, 1.0)
+                : 0f;
+            appear[i] = KaraokeRenderer.EaseOutCubic(rawAppear);
+        }
+
+        // Rays draw on partially by appear[i], with lit portion by fill fraction along segment.
         for (var i = 1; i < count; i++)
         {
             if (appear[i] <= 0.01f)
@@ -587,13 +643,19 @@ internal static class StyleRenderers
                 continue;
             }
 
-            rayDim.Color = WithAlpha(ctx.Style.Text, ctx.Alpha * ease * 0.18f * appear[i]);
-            ctx.Canvas.DrawLine(points[i - 1], points[i], rayDim);
+            var start = points[i - 1];
+            var end = points[i];
+            var partialEnd = LerpPoint(start, end, appear[i]);
 
-            if (ctx.Words[i].FillAt(ctx.PositionMs) > 0)
+            rayDim.Color = WithAlpha(ctx.Style.Text, ctx.Alpha * ease * 0.18f * appear[i]);
+            ctx.Canvas.DrawLine(start, partialEnd, rayDim);
+
+            var fill = (float)ctx.Words[i].FillAt(ctx.PositionMs);
+            if (fill > 0f)
             {
+                var litEnd = LerpPoint(start, partialEnd, Math.Clamp(fill, 0f, 1f));
                 rayLit.Color = WithAlpha(ctx.Style.Highlight, ctx.Alpha * ease * 0.40f * appear[i]);
-                ctx.Canvas.DrawLine(points[i - 1], points[i], rayLit);
+                ctx.Canvas.DrawLine(start, litEnd, rayLit);
             }
         }
 
@@ -604,7 +666,6 @@ internal static class StyleRenderers
         // A line of twenty words cannot label every node legibly; near the singer it can.
         var showAll = total <= ctx.Width * 0.86f;
 
-        using var star = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
         using var halo = new SKPaint
         {
             IsAntialias = true,
@@ -638,11 +699,23 @@ internal static class StyleRenderers
                 }
                 else
                 {
-                    star.Color = WithAlpha(ctx.Style.Text, ctx.Alpha * ease * appear[i] * (fill >= 1f ? 0.60f : 0.45f));
-                    DrawStar4(ctx.Canvas, points[i], (fill >= 1f ? 5f : 3.8f) * pop, 1.3f * pop, star);
+                    var smoothFill = Smoothstep(fill);
+                    var stateAlpha = Lerp(0.45f, 0.60f, smoothFill);
+                    star.Color = WithAlpha(ctx.Style.Text, ctx.Alpha * ease * appear[i] * stateAlpha);
+                    DrawStar4(ctx.Canvas, points[i], Lerp(3.8f, 5f, smoothFill) * pop, 1.3f * pop, star);
                 }
             }
         }
+
+        // Centroid of target points for outward label placement.
+        var centroid = SKPoint.Empty;
+        for (var i = 0; i < count; i++)
+        {
+            centroid.X += targetPx[i].X;
+            centroid.Y += targetPx[i].Y;
+        }
+        centroid.X /= count;
+        centroid.Y /= count;
 
         using var label = new SKPaint { IsAntialias = true };
         using var labelGlow = new SKPaint
@@ -671,14 +744,19 @@ internal static class StyleRenderers
                 var fontSize = isActive ? size * 1.6f : size;
                 var font = RenderCache.Font(ctx.Bold, fontSize);
 
-                var half = widths[i] / 2f + 10f;
-                var labelX = Math.Clamp(points[i].X, half, ctx.Width - half);
+                var dx = targetPx[i].X - centroid.X;
+                var dy = targetPx[i].Y - centroid.Y;
+                var len = MathF.Sqrt(dx * dx + dy * dy);
+                var outwardX = len > 1e-4f ? dx / len : 0f;
+                var outwardY = len > 1e-4f ? dy / len : -1f;
+                var offset = 18f + (isActive ? 4f : 0f);
 
-                // Labels sit above their star with room for ascenders and descenders.
-                var baseline = Math.Clamp(points[i].Y - 18f - (isActive ? 4f : 0f),
-                    fontSize + 6f, ctx.Height - 10f);
+                var half = widths[i] / 2f + 10f;
+                var labelX = Math.Clamp(points[i].X + outwardX * offset, half, ctx.Width - half);
+                var baseline = Math.Clamp(points[i].Y + outwardY * offset, fontSize + 6f, ctx.Height - 10f);
 
                 var alpha = ctx.Alpha * ease * appear[i];
+                var stateAlpha = Lerp(0.45f, 0.58f, Smoothstep(fill));
 
                 if (isActive)
                 {
@@ -688,12 +766,12 @@ internal static class StyleRenderers
                 }
                 else
                 {
-                    label.Color = WithAlpha(ctx.Style.Text, alpha * (fill >= 1f ? 0.58f : 0.45f));
+                    label.Color = WithAlpha(ctx.Style.Text, alpha * stateAlpha);
                 }
 
                 ctx.Canvas.DrawText(text, labelX, baseline, SKTextAlign.Center, font, label);
 
-                var wordAlpha = alpha * (isActive ? 1f : (fill >= 1f ? 0.58f : 0.45f));
+                var wordAlpha = alpha * (isActive ? 1f : stateAlpha);
                 if (emojis[i] is not null)
                 {
                     var wordRightX = labelX + font.MeasureText(text) / 2f;
@@ -702,6 +780,24 @@ internal static class StyleRenderers
                 }
             }
         }
+    }
+
+    private static SKPoint MapConstellationPoint(SKPoint norm, float width, float height) =>
+        new(Lerp(width * 0.06f, width * 0.94f, norm.X),
+            Lerp(height * 0.08f, height * 0.92f, norm.Y));
+
+    private static SKPoint LerpPoint(SKPoint a, SKPoint b, float t) =>
+        new(Lerp(a.X, b.X, t), Lerp(a.Y, b.Y, t));
+
+    private static float Lerp(float a, float b, float t) => a + (b - a) * t;
+
+    private static float EaseInOutCubic(float t) =>
+        t < 0.5f ? 4f * t * t * t : 1f - MathF.Pow(-2f * t + 2f, 3f) / 2f;
+
+    private static float Smoothstep(float t)
+    {
+        t = Math.Clamp(t, 0f, 1f);
+        return t * t * (3f - 2f * t);
     }
 
     /// <summary>Recent lines as chat bubbles, newest filling word by word.</summary>
