@@ -625,12 +625,12 @@ internal static class StyleRenderers
             }
         }
 
-        // Staggered node appear: easeOutCubic(clamp((pos - word.StartMs - i*35ms) / 300ms)).
+        // Staggered node appear (line-start anchored, 50ms stagger): easeOutCubic(clamp((pos - lineStartMs - i*50ms) / 300ms)).
         var appear = new float[count];
         for (var i = 0; i < count; i++)
         {
             var rawAppear = i <= active
-                ? (float)Math.Clamp((ctx.PositionMs - ctx.Words[i].StartMs - i * 50.0) / 300.0, 0.0, 1.0)
+                ? (float)Math.Clamp((ctx.PositionMs - ctx.LineStartMs - i * 50.0) / 300.0, 0.0, 1.0)
                 : 0f;
             appear[i] = KaraokeRenderer.EaseOutCubic(rawAppear);
         }
@@ -690,7 +690,7 @@ internal static class StyleRenderers
                 if (isActive)
                 {
                     var flare = 1f + 0.22f * fill;
-                    halo.Color = WithAlpha(SKColors.White, ctx.Alpha * ease * appear[i] * 0.55f);
+                    halo.Color = WithAlpha(SKColors.White, ctx.Alpha * ease * appear[i] * (0.25f + 0.45f * Smoothstep(fill)));
                     ctx.Canvas.DrawCircle(points[i], 14f * flare, halo);
                     ring.Color = WithAlpha(SKColors.White, ctx.Alpha * ease * appear[i] * 0.90f);
                     ctx.Canvas.DrawCircle(points[i], 11f * flare, ring);
@@ -699,6 +699,15 @@ internal static class StyleRenderers
                 }
                 else
                 {
+                    var sinceEnd = ctx.PositionMs - ctx.Words[i].EndMs;
+                    if (fill >= 1f && sinceEnd >= 0 && sinceEnd < 300.0)
+                    {
+                        var t = (float)(sinceEnd / 300.0);
+                        var decay = (1f - t) * (1f - t);
+                        halo.Color = WithAlpha(SKColors.White, ctx.Alpha * ease * appear[i] * 0.70f * decay);
+                        ctx.Canvas.DrawCircle(points[i], 12f, halo);
+                    }
+
                     var smoothFill = Smoothstep(fill);
                     var stateAlpha = Lerp(0.45f, 0.60f, smoothFill);
                     star.Color = WithAlpha(ctx.Style.Text, ctx.Alpha * ease * appear[i] * stateAlpha);
@@ -760,12 +769,21 @@ internal static class StyleRenderers
 
                 if (isActive)
                 {
-                    labelGlow.Color = WithAlpha(SKColors.White, alpha * 0.55f);
+                    labelGlow.Color = WithAlpha(SKColors.White, alpha * (0.25f + 0.45f * Smoothstep(fill)));
                     ctx.Canvas.DrawText(text, labelX, baseline, SKTextAlign.Center, font, labelGlow);
                     label.Color = WithAlpha(SKColors.White, alpha);
                 }
                 else
                 {
+                    var sinceEnd = ctx.PositionMs - ctx.Words[i].EndMs;
+                    if (fill >= 1f && sinceEnd >= 0 && sinceEnd < 300.0)
+                    {
+                        var t = (float)(sinceEnd / 300.0);
+                        var decay = (1f - t) * (1f - t);
+                        labelGlow.Color = WithAlpha(SKColors.White, alpha * 0.70f * decay);
+                        ctx.Canvas.DrawText(text, labelX, baseline, SKTextAlign.Center, font, labelGlow);
+                    }
+
                     label.Color = WithAlpha(ctx.Style.Text, alpha * stateAlpha);
                 }
 
