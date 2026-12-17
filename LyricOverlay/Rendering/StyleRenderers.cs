@@ -630,7 +630,7 @@ internal static class StyleRenderers
         for (var i = 0; i < count; i++)
         {
             var rawAppear = i <= active
-                ? (float)Math.Clamp((ctx.PositionMs - ctx.Words[i].StartMs - i * 35.0) / 300.0, 0.0, 1.0)
+                ? (float)Math.Clamp((ctx.PositionMs - ctx.Words[i].StartMs - i * 50.0) / 300.0, 0.0, 1.0)
                 : 0f;
             appear[i] = KaraokeRenderer.EaseOutCubic(rawAppear);
         }
@@ -749,7 +749,7 @@ internal static class StyleRenderers
                 var len = MathF.Sqrt(dx * dx + dy * dy);
                 var outwardX = len > 1e-4f ? dx / len : 0f;
                 var outwardY = len > 1e-4f ? dy / len : -1f;
-                var offset = 18f + (isActive ? 4f : 0f);
+                var offset = 26f + (isActive ? 4f : 0f);
 
                 var half = widths[i] / 2f + 10f;
                 var labelX = Math.Clamp(points[i].X + outwardX * offset, half, ctx.Width - half);

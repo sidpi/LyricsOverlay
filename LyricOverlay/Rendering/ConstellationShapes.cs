@@ -25,8 +25,8 @@ internal static class ConstellationShapes
     [
         // 0 BigDipper
         [
-            new(0.88f, 0.18f), new(0.90f, 0.42f), new(0.72f, 0.48f), new(0.70f, 0.22f),
-            new(0.52f, 0.30f), new(0.34f, 0.38f), new(0.12f, 0.55f),
+            new(0.12f, 0.55f), new(0.34f, 0.38f), new(0.52f, 0.30f), new(0.70f, 0.22f),
+            new(0.72f, 0.48f), new(0.90f, 0.42f), new(0.88f, 0.18f),
         ],
         // 1 Cassiopeia
         [

@@ -131,7 +131,7 @@ export function ConstellationEngine({ frame, colors, font, emojiSettings }: Engi
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: [0.5, 0], y: [0, 16] }}
-            transition={{ opacity: { duration: 0.4, ease: "easeOut" }, y: { duration: 0.4, ease: "easeInOut" } }}
+            transition={{ opacity: { duration: 0.45, ease: "easeOut" }, y: { duration: 0.45, ease: "easeInOut" } }}
           >
             {Array.from({ length: Math.max(0, wordCount - 1) }, (_, i) => {
               const fromStart = startPoints[i];
@@ -165,7 +165,7 @@ export function ConstellationEngine({ frame, colors, font, emojiSettings }: Engi
                     y1: { duration: morphDuration, ease: "easeInOut" },
                     x2: { duration: morphDuration, ease: "easeInOut" },
                     y2: { duration: morphDuration, ease: "easeInOut" },
-                    opacity: { duration: 0.3, delay: i * 0.035, ease: "easeOut" },
+                    opacity: { duration: 0.3, delay: i * 0.05, ease: "easeOut" },
                     stroke: { duration: 0.3, ease: "easeOut" },
                     strokeWidth: { duration: 0.3, ease: "easeOut" },
                   }}
@@ -187,7 +187,7 @@ export function ConstellationEngine({ frame, colors, font, emojiSettings }: Engi
                   key={`node-${i}`}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.32, delay: i * 0.035, ease: "easeOut" }}
+                  transition={{ duration: 0.32, delay: i * 0.05, ease: "easeOut" }}
                 >
                   <motion.circle
                     fill="url(#star-halo)"

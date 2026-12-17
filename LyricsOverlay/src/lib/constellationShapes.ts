@@ -1,14 +1,14 @@
 export type ShapePoint = readonly [number, number];
 
-/** Big Dipper: seven stars, bowl at the left, handle sweeping right. */
+/** Big Dipper: handle tip at left, bowl at right — path reads left-to-right. */
 export const BigDipper: readonly ShapePoint[] = [
-  [0.88, 0.18],
-  [0.90, 0.42],
-  [0.72, 0.48],
-  [0.70, 0.22],
-  [0.52, 0.30],
-  [0.34, 0.38],
   [0.12, 0.55],
+  [0.34, 0.38],
+  [0.52, 0.30],
+  [0.70, 0.22],
+  [0.72, 0.48],
+  [0.90, 0.42],
+  [0.88, 0.18],
 ];
 
 /** Cassiopeia: the five-star W. */
